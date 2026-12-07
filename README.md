@@ -6,6 +6,14 @@ Windows 11の開発環境を構築し、OpenSpecのMySDD（`mysdd`）Schemaで�
 
 - [SETUP.md](docs/manual/SETUP.md)
 - [SETUP_OFFLINE.md](docs/manual/SETUP_OFFLINE.md)（閉域環境向け）
+- [SETUP.one](docs/onenote/SETUP.one)（OneNote版。両手順書を1ページずつ収録）
+
+OneNote版はMarkdownから生成する。手順書を更新した場合は、OneNoteがインストールされたWindowsで再生成してコミットする。
+
+```powershell
+# 手順書をOneNoteのページに変換し、docs/onenote/SETUP.one を書き出す。
+python scripts/markdown2onenote.py
+```
 
 セットアップ後、PowerShellでmiseを有効化する。
 
