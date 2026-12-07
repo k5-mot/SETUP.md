@@ -158,27 +158,41 @@ foreach ($PackageId in $PackageIds) {
 }
 ```
 
-wingetの環境によっては、インストールしたツールのPATHが通らない場合がある。
-ツールごとに、インストール先をユーザ環境変数PATHへ追加する（同じディレクトリが重複した分は10.で除去する）。
+wingetは、ポータブル版のパッケージ（mise、uv、jq、ripgrep）のリンクを`%LOCALAPPDATA%\Microsoft\WinGet\Links`に作成するが、環境によってはリンクが作成されず、PATHが通らない場合がある。
+そのため、ツールごとに実行ファイルのあるディレクトリをユーザ環境変数PATHへ追加する（重複したディレクトリは10.で除去する）。
+ポータブル版のパッケージは`%LOCALAPPDATA%\Microsoft\WinGet\Packages`配下に展開され、ディレクトリ名にバージョンを含む場合があるため、実行ファイルを検索してディレクトリを決める。
 
 ```powershell
-# 1. Git
+# 1. ポータブル版パッケージの展開先から、実行ファイルのあるディレクトリを検索
+$WinGetPackages = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages"
+$MiseDir = (Get-ChildItem -Path "$WinGetPackages\jdx.mise_*" -Recurse -Filter "mise.exe" | Select-Object -First 1).DirectoryName
+$UvDir = (Get-ChildItem -Path "$WinGetPackages\astral-sh.uv_*" -Recurse -Filter "uv.exe" | Select-Object -First 1).DirectoryName
+$JqDir = (Get-ChildItem -Path "$WinGetPackages\jqlang.jq_*" -Recurse -Filter "jq.exe" | Select-Object -First 1).DirectoryName
+$RipgrepDir = (Get-ChildItem -Path "$WinGetPackages\BurntSushi.ripgrep.MSVC_*" -Recurse -Filter "rg.exe" | Select-Object -First 1).DirectoryName
+
+# 2. Git
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Programs\Git\cmd", "User")
-# 2. PowerShell 7（msix の実行エイリアス）
+# 3. PowerShell 7（msix のため、実行エイリアスのディレクトリ）
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WindowsApps", "User")
-# 3. VSCode
+# 4. VSCode
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin", "User")
-# 4. mise
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links", "User")
-# 5. uv
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links", "User")
-# 6. jq
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links", "User")
-# 7. Pandoc
+# 5. mise
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$MiseDir", "User")
+# 6. uv
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$UvDir", "User")
+# 7. jq
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$JqDir", "User")
+# 8. Pandoc
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Pandoc", "User")
-# 8. ripgrep
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links", "User")
+# 9. ripgrep
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$RipgrepDir", "User")
+
+# 10. 追加したディレクトリを表示（空欄や存在しないディレクトリがあれば、そのツールのインストールに失敗している）
+"$env:LOCALAPPDATA\Programs\Git\cmd", "$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin", $MiseDir, $UvDir, $JqDir, "$env:LOCALAPPDATA\Pandoc", $RipgrepDir |
+    ForEach-Object { [pscustomobject]@{ Path = $_; Exists = [bool]$_ -and (Test-Path -LiteralPath $_) } }
 ```
+
+`Exists`がすべて`True`であることを確認する。`False`の行がある場合は、そのツールを2.のコマンドで再インストールしてから、このコードブロックを再実行する。
 
 ## 3. craneをインストールする
 
