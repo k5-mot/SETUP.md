@@ -672,6 +672,8 @@ yamllint --version
 
 ## 12. OpenSpecをプロジェクトに導入
 
+12.と13.は、プロジェクトのファイルを追加・更新する。既存のプロジェクトへの影響と注意事項は、[SETUP.mdの12.](SETUP.md#12-openspecをプロジェクトに導入)と[13.](SETUP.md#13-有用なagent-skillsをインストール)を参照する。
+
 ```powershell
 # 1. npmキャッシュから OpenSpec 1.17.0 をオフラインインストール
 npm install --global --offline --cache "$HOME\offline-dist\npm\npm-cache" "@fission-ai/openspec@1.17.0"

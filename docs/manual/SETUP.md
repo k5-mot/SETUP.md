@@ -419,6 +419,11 @@ yamllint --version
 
 ## 12. OpenSpecをプロジェクトに導入
 
+12.と13.は、プロジェクトのファイルを追加・更新する。
+既存のプロジェクトで実行する場合は、事前に変更をコミットしておき、実行後に`git status`で変更内容を確認する。
+
+- `openspec init`の`--force`は、旧形式のOpenSpec管理ファイルを確認なしで整理するオプションである。OpenSpecが生成したファイル以外は削除しないが、OpenSpecが生成したファイルは再生成される。
+
 ```powershell
 # 1. OpenSpec 1.17.0 をインストール
 npm install --global @fission-ai/openspec@1.17.0
@@ -432,6 +437,9 @@ openspec config set telemetry.enabled false
 ```
 
 ## 13. 有用なAgent Skillsをインストール
+
+skills CLIは、指定したSkillsを`.agents\skills`へ追加する。導入済みの他のSkillsは削除しないが、同じ名前のSkillは上書きする。
+`graphify agents install --project`は、プロジェクトにGraphify用の設定を追加する。
 
 ### 🧠 Matt Pocock Skills
 
