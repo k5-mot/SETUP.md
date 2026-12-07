@@ -186,13 +186,7 @@ $RipgrepDir = (Get-ChildItem -Path "$WinGetPackages\BurntSushi.ripgrep.MSVC_*" -
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Pandoc", "User")
 # 9. ripgrep
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$RipgrepDir", "User")
-
-# 10. 追加したディレクトリを表示（空欄や存在しないディレクトリがあれば、そのツールのインストールに失敗している）
-"$env:LOCALAPPDATA\Programs\Git\cmd", "$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin", $MiseDir, $UvDir, $JqDir, "$env:LOCALAPPDATA\Pandoc", $RipgrepDir |
-    ForEach-Object { [pscustomobject]@{ Path = $_; Exists = [bool]$_ -and (Test-Path -LiteralPath $_) } }
 ```
-
-`Exists`がすべて`True`であることを確認する。`False`の行がある場合は、そのツールを2.のコマンドで再インストールしてから、このコードブロックを再実行する。
 
 ## 3. craneをインストールする
 
