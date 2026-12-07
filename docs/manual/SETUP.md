@@ -187,7 +187,7 @@ foreach ($PackageId in $PackageIds) {
 
 - インストール時にPATHが追加されない場合の対処：
 
-> [!TIP]
+> [!WARNING]
 > **対処1：ポータブル版のツールを`WinGet\Links`にリンクし、PATHに追加する**
 >
 > ```powershell
@@ -208,7 +208,7 @@ foreach ($PackageId in $PackageIds) {
 
 <!-- 2つのアラートを別のブロックとして表示するための区切り -->
 
-> [!TIP]
+> [!WARNING]
 > **対処2：各ツールのディレクトリをPATHに追加する**
 >
 > ```powershell
