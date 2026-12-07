@@ -100,7 +100,6 @@ winget --version
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overview)（`@anthropic-ai/claude-code`）
   - [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli)（`@github/copilot`）
   - [Pi](https://pi.dev/)（`@earendil-works/pi-coding-agent`）
-  - [Pi Durable](https://github.com/earendil-works/pi)（`@earendil-works/pi-durable`）：Piの会話やタスクを永続化するライブラリ（Experimental）
   - [`git-cz`](https://github.com/streamich/git-cz)
   - [`markdownlint-cli2`](https://github.com/DavidAnson/markdownlint-cli2)
   - [`pnpm`](https://pnpm.io/)
@@ -292,7 +291,7 @@ npmは、Node.jsのパッケージ管理ツールである。`--global`を付け
 
 ```powershell
 # 1. npm パッケージをまとめてインストール
-npm install --global @opencode/cli @openai/codex @anthropic-ai/claude-code @github/copilot @earendil-works/pi-coding-agent @earendil-works/pi-durable git-cz markdownlint-cli2 pnpm typescript tsx vite-plus
+npm install --global @opencode/cli @openai/codex @anthropic-ai/claude-code @github/copilot @earendil-works/pi-coding-agent git-cz markdownlint-cli2 pnpm typescript tsx vite-plus
 # 2. インストールしたコマンドを mise の shims に反映
 mise reshim
 # 3. インストールした npm パッケージを確認
