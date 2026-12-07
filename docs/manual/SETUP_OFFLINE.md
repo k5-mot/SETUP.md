@@ -54,6 +54,31 @@ offline-dist/
 - 資材zipを、組織の持ち込み規程に従って外部媒体などで搬入できること
 - ローカルLLMを使う場合は、閉域内でOpenAI互換APIを提供するLLMサーバ（vLLMなど）が起動していること
 
+開域側PCでは、以下で前提条件を確認する。
+
+```powershell
+# 1. アーキテクチャが AMD64（x64）であることを確認
+$env:PROCESSOR_ARCHITECTURE
+# 2. 資材のダウンロードとzipの作成に使うコマンドが利用できることを確認
+tar --version
+python --version
+npm --version
+```
+
+閉域側PCでは、以下で前提条件を確認する。
+
+```powershell
+# 1. OSが Windows 11、アーキテクチャが AMD64（x64）であることを確認
+(Get-CimInstance Win32_OperatingSystem).Caption
+$env:PROCESSOR_ARCHITECTURE
+# 2. 資材の展開に使う tar が利用できることを確認
+tar --version
+```
+
+`AMD64`と各コマンドのバージョン（`bsdtar 3.x.x`、`Python 3.x.x`、`10.x.x`など）が表示されれば問題ない。
+いずれかを満たさない場合は作業を開始しない。
+開域側PCで`python`や`npm`が認識されない場合は、先に[SETUP.md](SETUP.md)の環境を構築する。
+
 ## 🧰 インストールするツール
 
 以下は閉域側PCにインストールするツールである。開域側PCは前提条件のとおり[SETUP.md](SETUP.md)でセットアップ済みとする。

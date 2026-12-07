@@ -43,6 +43,19 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
 - wingetが利用できること
 - 9.でローカルLLMを使う場合は、OpenAI互換APIを提供するLLMサーバ（vLLMなど）が起動していること
 
+以下で前提条件を確認する。
+
+```powershell
+# 1. OSが Windows 11、アーキテクチャが AMD64（x64）であることを確認
+(Get-CimInstance Win32_OperatingSystem).Caption
+$env:PROCESSOR_ARCHITECTURE
+# 2. winget が利用できることを確認
+winget --version
+```
+
+`Microsoft Windows 11 ...`、`AMD64`、`v1.x.x`のように表示されれば問題ない。
+いずれかを満たさない場合は作業を開始せず、PCの管理者に相談する。
+
 ## 🧰 インストールするツール
 
 - **基本ツール（手順 2、3）**
