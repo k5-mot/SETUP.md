@@ -59,6 +59,7 @@ winget --version
 ## 🧰 インストールするツール
 
 - **基本ツール（手順 2、3）**
+  - [Git](https://gitforwindows.org/)
   - [PowerShell 7](https://learn.microsoft.com/ja-jp/powershell/scripting/install/installing-powershell-on-windows)
   - [VSCode](https://code.visualstudio.com/)
   - [mise](https://mise.jdx.dev/)
@@ -141,6 +142,7 @@ winget --version
 ```powershell
 # 1. インストールするパッケージを列挙
 $PackageIds = @(
+  'Git.Git'
   'Microsoft.PowerShell'
   'Microsoft.VisualStudioCode'
   'jdx.mise'
@@ -160,19 +162,21 @@ wingetの環境によっては、インストールしたツールのPATHが通�
 ツールごとに、インストール先をユーザ環境変数PATHへ追加する（同じディレクトリが重複した分は10.で除去する）。
 
 ```powershell
-# 1. PowerShell 7（msix の実行エイリアス）
+# 1. Git
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Programs\Git\cmd", "User")
+# 2. PowerShell 7（msix の実行エイリアス）
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WindowsApps", "User")
-# 2. VSCode
+# 3. VSCode
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin", "User")
-# 3. mise
+# 4. mise
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links", "User")
-# 4. uv
+# 5. uv
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links", "User")
-# 5. jq
+# 6. jq
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links", "User")
-# 6. Pandoc
+# 7. Pandoc
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Pandoc", "User")
-# 7. ripgrep
+# 8. ripgrep
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links", "User")
 ```
 
@@ -376,6 +380,7 @@ PATHを反映するため、**PowerShellを開き直してから**次の手順�
 
 ```powershell
 # インストールしたコマンドのバージョンを確認する
+git --version
 crane version
 mise --version
 node --version
