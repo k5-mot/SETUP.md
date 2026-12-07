@@ -68,8 +68,9 @@ because emoji render as boxes in OneNote and in PDF output.
 
 ## Known limitations
 
-- OneNote trims leading spaces, so code indentation is kept with `&nbsp;`.
-  Indented code lines can show extra vertical space.
+- Code indentation is passed as plain spaces. OneNote keeps them, while
+  `&nbsp;` makes indented lines taller and adds non-space characters to
+  copied code.
 - Setting `Indents` on the outline does not align bullets reliably, so the
   converter nests lists instead.
 - The script needs the OneNote desktop app on Windows. It cannot run in CI.

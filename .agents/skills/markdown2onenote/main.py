@@ -129,13 +129,9 @@ def _table(
 
 
 def _code_block(lines: list[str]) -> str:
-    rendered = []
-    for line in lines or [""]:
-        escaped = html.escape(line, quote=False)
-        stripped = escaped.lstrip(" ")
-        # OneNoteは先頭の空白を詰めるため、インデントを&nbsp;で保持する。
-        indent = "&nbsp;" * (len(escaped) - len(stripped))
-        rendered.append(indent + _jp(stripped))
+    # インデントは通常の空白のまま渡す。&nbsp;にすると行の高さが広がり、コピーした
+    # コードにも通常の空白以外の文字が混ざるため。
+    rendered = [_jp(html.escape(line, quote=False)) for line in lines or [""]]
     return _table(
         [[rendered]], [560.0], header=False, shading="#F2F2F2", style=STYLE_CODE
     )
