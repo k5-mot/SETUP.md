@@ -149,40 +149,44 @@ winget --version
 各ツールが利用状況を外部へ送信しないよう、最初にテレメトリー（利用状況の自動送信）無効化用の環境変数をユーザ環境変数に設定する。
 環境変数は、プログラムが起動時に読み込む設定値である。ユーザ環境変数に設定した値は、自分のユーザで起動するプログラムに適用される。
 
-```powershell
-# 1. 共通
-[Environment]::SetEnvironmentVariable("DO_NOT_TRACK", "1", "User")
-# 2. OpenSpec
-[Environment]::SetEnvironmentVariable("OPENSPEC_TELEMETRY", "0", "User")
-# 3. skills CLI / Claude Code
-[Environment]::SetEnvironmentVariable("DISABLE_TELEMETRY", "1", "User")
-# 4. Claude Code
-[Environment]::SetEnvironmentVariable("DISABLE_ERROR_REPORTING", "1", "User")
-[Environment]::SetEnvironmentVariable("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1", "User")
-# 5. PowerShell 7
-[Environment]::SetEnvironmentVariable("POWERSHELL_TELEMETRY_OPTOUT", "1", "User")
-```
+1. テレメトリー無効化用の環境変数を、ユーザ環境変数に設定する
+
+   ```powershell
+   # 1. 共通
+   [Environment]::SetEnvironmentVariable("DO_NOT_TRACK", "1", "User")
+   # 2. OpenSpec
+   [Environment]::SetEnvironmentVariable("OPENSPEC_TELEMETRY", "0", "User")
+   # 3. skills CLI / Claude Code
+   [Environment]::SetEnvironmentVariable("DISABLE_TELEMETRY", "1", "User")
+   # 4. Claude Code
+   [Environment]::SetEnvironmentVariable("DISABLE_ERROR_REPORTING", "1", "User")
+   [Environment]::SetEnvironmentVariable("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1", "User")
+   # 5. PowerShell 7
+   [Environment]::SetEnvironmentVariable("POWERSHELL_TELEMETRY_OPTOUT", "1", "User")
+   ```
 
 ## 2. wingetで開発ツールをインストールする
 
-```powershell
-# 1. インストールするパッケージを列挙
-$PackageIds = @(
-  'Git.Git'
-  'Microsoft.PowerShell'
-  'Microsoft.VisualStudioCode'
-  'jdx.mise'
-  'astral-sh.uv'
-  'jqlang.jq'
-  'JohnMacFarlane.Pandoc'
-  'BurntSushi.ripgrep.MSVC'
-)
+1. wingetで開発ツールをインストールする
 
-# 2. wingetでパッケージをインストール
-foreach ($PackageId in $PackageIds) {
-  winget install --exact --id $PackageId --source winget --scope user --accept-source-agreements --accept-package-agreements --disable-interactivity
-}
-```
+   ```powershell
+   # 1. インストールするパッケージを列挙
+   $PackageIds = @(
+     'Git.Git'
+     'Microsoft.PowerShell'
+     'Microsoft.VisualStudioCode'
+     'jdx.mise'
+     'astral-sh.uv'
+     'jqlang.jq'
+     'JohnMacFarlane.Pandoc'
+     'BurntSushi.ripgrep.MSVC'
+   )
+
+   # 2. wingetでパッケージをインストール
+   foreach ($PackageId in $PackageIds) {
+     winget install --exact --id $PackageId --source winget --scope user --accept-source-agreements --accept-package-agreements --disable-interactivity
+   }
+   ```
 
 - インストール時にPATHが追加されない場合の対処：
 
@@ -233,123 +237,146 @@ foreach ($PackageId in $PackageIds) {
 
 - [crane](https://github.com/google/go-containerregistry/blob/main/cmd/crane/doc/crane.md)
 
-```powershell
-# 1. インストール先ディレクトリを作成
-New-Item -ItemType Directory -Path "$HOME\.local\bin" -Force | Out-Null
-# 2. crane をダウンロードして展開
-curl.exe -fsSL -o "$env:TEMP\crane.tar.gz" https://github.com/google/go-containerregistry/releases/download/v0.22.1/go-containerregistry_Windows_x86_64.tar.gz; tar -xzf "$env:TEMP\crane.tar.gz" -C "$HOME\.local\bin" crane.exe
-# 3. ユーザ環境変数 PATH に追加
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$HOME\.local\bin", "User")
-```
+1. craneをダウンロードして`$HOME\.local\bin`へ展開し、ユーザ環境変数PATHに追加する
 
-1.から3.で設定したユーザ環境変数（テレメトリー無効化、PATH）は、設定後に起動したPowerShellにだけ反映される。
-4.で`mise`を認識させるため、**PowerShellを開き直してから**次の手順へ進む。
+   ```powershell
+   # 1. インストール先ディレクトリを作成
+   New-Item -ItemType Directory -Path "$HOME\.local\bin" -Force | Out-Null
+   # 2. crane をダウンロードして展開
+   curl.exe -fsSL -o "$env:TEMP\crane.tar.gz" https://github.com/google/go-containerregistry/releases/download/v0.22.1/go-containerregistry_Windows_x86_64.tar.gz; tar -xzf "$env:TEMP\crane.tar.gz" -C "$HOME\.local\bin" crane.exe
+   # 3. ユーザ環境変数 PATH に追加
+   [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$HOME\.local\bin", "User")
+   ```
 
-開き直したPowerShellで、2.と3.でインストールしたツールを確認する。
+2. **PowerShellを開き直す**
+   - 1.から3.で設定したユーザ環境変数（テレメトリー無効化、PATH）は、設定後に起動したPowerShellにだけ反映される
+   - 4.で`mise`を認識させるため、開き直してから次の手順へ進む
+3. 開き直したPowerShellで、2.と3.でインストールしたツールを確認する
 
-```powershell
-# 2.と3.でインストールした主なツールのバージョンを確認
-git --version
-mise --version
-crane version
-```
+   ```powershell
+   # 2.と3.でインストールした主なツールのバージョンを確認
+   git --version
+   mise --version
+   crane version
+   ```
 
-`git version 2.x.x`、`2026.x.x ...`、`0.x.x`のようにバージョンが表示されれば完了。
-「認識されません」と表示された場合は、次の手順へ進まない。
+   `git version 2.x.x`、`2026.x.x ...`、`0.x.x`のようにバージョンが表示されれば完了。
+   「認識されません」と表示された場合は、次の手順へ進まない。
 
 ## 4. miseで、Python/Node.jsをインストールする
 
 miseは、shims（`python`や`node`などのコマンドを、miseが管理するバージョンへ振り分ける中継用の実行ファイル）を通してPython/Node.jsを実行する。
 
-```powershell
-# 1. Python 3.14 と Node.js 24 LTS をインストール
-mise use --global python@3.14 node@24
+1. Python 3.14とNode.js 24 LTSをインストールし、miseのshimsをユーザ環境変数PATHの先頭に追加する
 
-# 2. shims を更新
-mise reshim
+   ```powershell
+   # 1. Python 3.14 と Node.js 24 LTS をインストール
+   mise use --global python@3.14 node@24
 
-# 3. ユーザ環境変数 PATH の先頭に mise の shims を追加
-[Environment]::SetEnvironmentVariable("Path", "$env:LOCALAPPDATA\mise\shims;" + [Environment]::GetEnvironmentVariable("Path", "User"), "User")
-```
+   # 2. shims を更新
+   mise reshim
 
-miseのshimsのPATHを反映するため、**PowerShellを開き直してから**次の手順へ進む。
+   # 3. ユーザ環境変数 PATH の先頭に mise の shims を追加
+   [Environment]::SetEnvironmentVariable("Path", "$env:LOCALAPPDATA\mise\shims;" + [Environment]::GetEnvironmentVariable("Path", "User"), "User")
+   ```
 
-開き直したPowerShellで、Python/Node.jsを確認する。
+2. miseのshimsのPATHを反映するため、**PowerShellを開き直す**
+3. 開き直したPowerShellで、Python/Node.jsを確認する
 
-```powershell
-# Python と Node.js のバージョンを確認
-python --version
-node --version
-```
+   ```powershell
+   # Python と Node.js のバージョンを確認
+   python --version
+   node --version
+   ```
 
-`Python 3.14.x`、`v24.x.x`が表示されれば完了。エラーが表示された場合は、次の手順へ進まない。
+   `Python 3.14.x`、`v24.x.x`が表示されれば完了。エラーが表示された場合は、次の手順へ進まない。
 
 ## 5. npmパッケージをインストール
 
 npmは、Node.jsのパッケージ管理ツールである。`--global`を付けると、どのディレクトリからでも使えるコマンドとしてインストールする。
 
-```powershell
-# 1. npm パッケージをまとめてインストール
-npm install --global @opencode/cli @openai/codex @anthropic-ai/claude-code @github/copilot @earendil-works/pi-coding-agent git-cz markdownlint-cli2 pnpm typescript tsx vite-plus
-# 2. インストールしたコマンドを mise の shims に反映
-mise reshim
-# 3. インストールした npm パッケージを確認
-npm ls --global --depth=0
-```
+1. npmパッケージをまとめてインストールし、インストールしたコマンドをmiseのshimsに反映する
 
-`npm error`が表示されず、一覧にインストールしたパッケージがすべて表示されれば完了。
+   ```powershell
+   # 1. npm パッケージをまとめてインストール
+   npm install --global @opencode/cli @openai/codex @anthropic-ai/claude-code @github/copilot @earendil-works/pi-coding-agent git-cz markdownlint-cli2 pnpm typescript tsx vite-plus
+   # 2. インストールしたコマンドを mise の shims に反映
+   mise reshim
+   ```
+
+2. インストールしたnpmパッケージを確認する
+
+   ```powershell
+   # インストールした npm パッケージを確認
+   npm ls --global --depth=0
+   ```
+
+   `npm error`が表示されず、一覧にインストールしたパッケージがすべて表示されれば完了。
 
 ## 6. pipパッケージをインストール
 
 pipは、Pythonのパッケージ管理ツールである。
 
-```powershell
-# 1. pip パッケージをまとめてインストール
-python -m pip install ruff pre-commit pytest codespell yamllint graphifyy
-# 2. インストールしたコマンドを mise の shims に反映
-mise reshim
-# 3. インストールした pip パッケージを確認
-python -m pip show ruff pre-commit pytest codespell yamllint graphifyy
-```
+1. pipパッケージをまとめてインストールし、インストールしたコマンドをmiseのshimsに反映する
 
-各パッケージの`Name:`と`Version:`が表示されれば完了。`WARNING: Package(s) not found`が表示された場合は、次の手順へ進まない。
+   ```powershell
+   # 1. pip パッケージをまとめてインストール
+   python -m pip install ruff pre-commit pytest codespell yamllint graphifyy
+   # 2. インストールしたコマンドを mise の shims に反映
+   mise reshim
+   ```
+
+2. インストールしたpipパッケージを確認する
+
+   ```powershell
+   # インストールした pip パッケージを確認
+   python -m pip show ruff pre-commit pytest codespell yamllint graphifyy
+   ```
+
+   各パッケージの`Name:`と`Version:`が表示されれば完了。`WARNING: Package(s) not found`が表示された場合は、次の手順へ進まない。
 
 ## 7. VSCode 拡張機能をインストールする
 
-```powershell
-# 1. VSCode 拡張機能を列挙
-$ExtensionIds = @(
-  'GitHub.copilot'
-  'GitHub.copilot-chat'
-  'ZooCodeOrganization.zoo-code'
-  'anthropic.claude-code'
-  'openai.chatgpt'
-  'sst-dev.opencode-v2'
-  'serhioromano.vscode-pi-sr'
-  'ms-vscode-remote.remote-wsl'
-  'ms-vscode-remote.remote-containers'
-  'ms-vscode-remote.remote-ssh'
-  'ms-vscode.remote-server'
-  'ms-vscode-remote.vscode-remote-extensionpack'
-  'ms-python.python'
-  'ms-python.vscode-pylance'
-  'charliermarsh.ruff'
-  'DavidAnson.vscode-markdownlint'
-  'bierner.markdown-mermaid'
-  'redhat.vscode-yaml'
-  'tamasfe.even-better-toml'
-)
+1. VSCode拡張機能をインストールする
 
-# 2. VSCode 拡張機能をインストール
-foreach ($ExtensionId in $ExtensionIds) {
-    code --install-extension $ExtensionId --force
-}
+   ```powershell
+   # 1. VSCode 拡張機能を列挙
+   $ExtensionIds = @(
+     'GitHub.copilot'
+     'GitHub.copilot-chat'
+     'ZooCodeOrganization.zoo-code'
+     'anthropic.claude-code'
+     'openai.chatgpt'
+     'sst-dev.opencode-v2'
+     'serhioromano.vscode-pi-sr'
+     'ms-vscode-remote.remote-wsl'
+     'ms-vscode-remote.remote-containers'
+     'ms-vscode-remote.remote-ssh'
+     'ms-vscode.remote-server'
+     'ms-vscode-remote.vscode-remote-extensionpack'
+     'ms-python.python'
+     'ms-python.vscode-pylance'
+     'charliermarsh.ruff'
+     'DavidAnson.vscode-markdownlint'
+     'bierner.markdown-mermaid'
+     'redhat.vscode-yaml'
+     'tamasfe.even-better-toml'
+   )
 
-# 3. インストール結果を確認
-code --list-extensions --show-versions
-```
+   # 2. VSCode 拡張機能をインストール
+   foreach ($ExtensionId in $ExtensionIds) {
+       code --install-extension $ExtensionId --force
+   }
+   ```
 
-一覧に、列挙した拡張機能がすべて`<拡張機能ID>@<バージョン>`の形式で表示されれば完了。
+2. インストール結果を確認する
+
+   ```powershell
+   # インストールした VSCode 拡張機能を確認
+   code --list-extensions --show-versions
+   ```
+
+   一覧に、列挙した拡張機能がすべて`<拡張機能ID>@<バージョン>`の形式で表示されれば完了。
 
 ## 8. VSCode の設定を追加する
 
@@ -358,43 +385,42 @@ code --list-extensions --show-versions
 1. VSCodeを起動する
 2. `Ctrl+Shift+P`を押し、`Preferences: Open User Settings (JSON)`を選ぶ
 3. 開いた`settings.json`に、下記の`{ }`の中身（設定の行）を追加する
-4. `Ctrl+S`で保存する
+   - 既存の設定は消さない。ファイル全体を下記で置き換えるのではなく、既存の`{ }`の中に追記する
+   - 同じキーがすでにある場合は、既存の行の値を下記の値に書き換え、同じキーを2回書かない
+   - 各設定の行は`,`で区切る。既存の最後の行の末尾に`,`を付けてから追記する
 
-- 既存の設定は消さない。ファイル全体を下記で置き換えるのではなく、既存の`{ }`の中に追記する
-- 同じキーがすでにある場合は、既存の行の値を下記の値に書き換え、同じキーを2回書かない
-- 各設定の行は`,`で区切る。既存の最後の行の末尾に`,`を付けてから追記する
-- 保存後、赤い波線が表示された場合は、`,`や`{ }`の過不足を確認する
+   ```json
+   {
+       // Windows デフォルトのターミナルを PowerShell にする.
+       "terminal.integrated.defaultProfile.windows": "PowerShell",
+       // Workspace Trust は有効のままにする。
+       "security.workspace.trust.enabled": true,
+       "security.workspace.trust.untrustedFiles": "prompt",
+       // テレメトリーを無効化.
+       "telemetry.telemetryLevel": "off",
+       "telemetry.feedback.enabled": false,
+       "workbench.enableExperiments": false,
+       "docker-compose.enableTelemetry": false,
+       "ox-ide.enableTelemetry": false,
+       // 余計な UI を無効化.
+       "chat.titleBar.signIn.enabled": false,
+       "chat.titleBar.openInAgentsWindow.enabled": false,
+       "chat.commandCenter.enabled": false,
+       "workbench.settings.showAISearchToggle": false,
+       "chat.viewTitle.enabled": false,
+       // GitHub Copilot のローカル LLM を有効化.
+       "chat.agentHost.byokModels.enabled": true,
+       "chat.agentHost.allowSignedOutWhenUsable": true,
+       "chat.byokUtilityModelDefault": "mainAgent",
+       // ワークスペース外への書き込みには承認を要求。
+       "chat.tools.terminal.blockDetectedFileWrites": "outsideWorkspace",
+       // Agent のターミナルコマンドを勝手に承認しない.
+       "chat.tools.terminal.enableAutoApprove": true,
+       "chat.tools.global.autoApprove": false
+   }
+   ```
 
-```json
-{
-    // Windows デフォルトのターミナルを PowerShell にする.
-    "terminal.integrated.defaultProfile.windows": "PowerShell",
-    // Workspace Trust は有効のままにする。
-    "security.workspace.trust.enabled": true,
-    "security.workspace.trust.untrustedFiles": "prompt",
-    // テレメトリーを無効化.
-    "telemetry.telemetryLevel": "off",
-    "telemetry.feedback.enabled": false,
-    "workbench.enableExperiments": false,
-    "docker-compose.enableTelemetry": false,
-    "ox-ide.enableTelemetry": false,
-    // 余計な UI を無効化.
-    "chat.titleBar.signIn.enabled": false,
-    "chat.titleBar.openInAgentsWindow.enabled": false,
-    "chat.commandCenter.enabled": false,
-    "workbench.settings.showAISearchToggle": false,
-    "chat.viewTitle.enabled": false,
-    // GitHub Copilot のローカル LLM を有効化.
-    "chat.agentHost.byokModels.enabled": true,
-    "chat.agentHost.allowSignedOutWhenUsable": true,
-    "chat.byokUtilityModelDefault": "mainAgent",
-    // ワークスペース外への書き込みには承認を要求。
-    "chat.tools.terminal.blockDetectedFileWrites": "outsideWorkspace",
-    // Agent のターミナルコマンドを勝手に承認しない.
-    "chat.tools.terminal.enableAutoApprove": true,
-    "chat.tools.global.autoApprove": false
-}
-```
+4. `Ctrl+S`で保存する。保存後、赤い波線が表示された場合は、`,`や`{ }`の過不足を確認する
 
 ## 9. コーディングエージェントにローカルLLMを設定する
 
@@ -419,51 +445,50 @@ APIキー、モデルID、URLは、LLMサーバの管理者または管理ドキ
 
 ### 💙 GitHub Copilotで使う場合
 
-`Ctrl+Shift+P`から`Chat: Manage Language Models`を開く
-
-1. `Add Models`から`Custom Endpoint`を選ぶ
-2. API Typeに`Chat Completions`を選ぶ
-3. URLに`http://localhost:8000/v1/chat/completions`を設定する
-4. API Keyに`<api-key>`、Model IDに`<model-id>`を設定する
-5. Tool Calling対応モデルの場合は`toolCalling`を有効にする
-6. Model Pickerから追加したモデルを選ぶ
+1. `Ctrl+Shift+P`から`Chat: Manage Language Models`を開く
+2. `Add Models`から`Custom Endpoint`を選ぶ
+3. API Typeに`Chat Completions`を選ぶ
+4. URLに`http://localhost:8000/v1/chat/completions`を設定する
+5. API Keyに`<api-key>`、Model IDに`<model-id>`を設定する
+6. Tool Calling対応モデルの場合は`toolCalling`を有効にする
+7. Model Pickerから追加したモデルを選ぶ
 
 ### 💚 Codexで使う場合
 
 Codexは、OpenAI互換APIのうちResponses API（`/v1/responses`）で接続する。
-まず、CodexがAPIキーを参照するユーザ環境変数を設定する。
 
-```powershell
-# Codex が参照するAPIキーをユーザ環境変数に設定
-[Environment]::SetEnvironmentVariable("LITELLM_MASTER_API_KEY", "<api-key>", "User")
-```
+1. CodexがAPIキーを参照するユーザ環境変数を設定する
 
-次に、`%USERPROFILE%\.codex\config.toml`をVSCodeで開く。ファイルがない場合は空のファイルを作成する。
+   ```powershell
+   # Codex が参照するAPIキーをユーザ環境変数に設定
+   [Environment]::SetEnvironmentVariable("LITELLM_MASTER_API_KEY", "<api-key>", "User")
+   ```
 
-```powershell
-# config.toml がなければ空のファイルを作成し、VSCode で開く
-New-Item -ItemType Directory -Path "$HOME\.codex" -Force | Out-Null
-if (-not (Test-Path -LiteralPath "$HOME\.codex\config.toml")) { New-Item -ItemType File -Path "$HOME\.codex\config.toml" | Out-Null }
-code "$HOME\.codex\config.toml"
-```
+2. `%USERPROFILE%\.codex\config.toml`をVSCodeで開く。ファイルがない場合は空のファイルを作成する
 
-開いた`config.toml`に以下を追加し、`Ctrl+S`で保存する。
+   ```powershell
+   # config.toml がなければ空のファイルを作成し、VSCode で開く
+   New-Item -ItemType Directory -Path "$HOME\.codex" -Force | Out-Null
+   if (-not (Test-Path -LiteralPath "$HOME\.codex\config.toml")) { New-Item -ItemType File -Path "$HOME\.codex\config.toml" | Out-Null }
+   code "$HOME\.codex\config.toml"
+   ```
 
-- 既存の設定は消さずに追記する
-- `model`と`model_provider`は、ファイル内の最初の`[...]`の行より前に書く。すでにある場合は、その行の値を書き換える
-- `[model_providers.local]`がすでにある場合は、そのブロックを下記の内容に書き換える
+3. 開いた`config.toml`に以下を追加し、`Ctrl+S`で保存する
+   - 既存の設定は消さずに追記する
+   - `model`と`model_provider`は、ファイル内の最初の`[...]`の行より前に書く。すでにある場合は、その行の値を書き換える
+   - `[model_providers.local]`がすでにある場合は、そのブロックを下記の内容に書き換える
 
-```toml
-# 1. ローカルLLMをデフォルトのモデルプロバイダーにする
-model = "<model-id>"
-model_provider = "local"
+   ```toml
+   # 1. ローカルLLMをデフォルトのモデルプロバイダーにする
+   model = "<model-id>"
+   model_provider = "local"
 
-# 2. APIキーは上で設定した環境変数 LITELLM_MASTER_API_KEY から読み込む
-[model_providers.local]
-name = "Local LLM"
-base_url = "http://localhost:8000/v1"
-env_key = "LITELLM_MASTER_API_KEY"
-```
+   # 2. APIキーは上で設定した環境変数 LITELLM_MASTER_API_KEY から読み込む
+   [model_providers.local]
+   name = "Local LLM"
+   base_url = "http://localhost:8000/v1"
+   env_key = "LITELLM_MASTER_API_KEY"
+   ```
 
 ### 🧡 Claude Codeで使う場合
 
@@ -471,14 +496,16 @@ Claude CodeはOpenAI互換APIではなく、Anthropic Messages API（`/v1/messag
 vLLMはMessages APIにも対応しているため、同じサーバに接続できる。
 接続先には`/v1`を含めない。
 
-```powershell
-# Claude Code の接続先、APIキー、モデルをユーザ環境変数に設定
-[Environment]::SetEnvironmentVariable("ANTHROPIC_BASE_URL", "http://localhost:8000", "User")
-[Environment]::SetEnvironmentVariable("ANTHROPIC_AUTH_TOKEN", "<api-key>", "User")
-[Environment]::SetEnvironmentVariable("ANTHROPIC_MODEL", "<model-id>", "User")
-```
+1. Claude Codeの接続先、APIキー、モデルをユーザ環境変数に設定する
 
-設定後は、[設定を反映する](#-設定を反映する)に従って`claude`やVSCodeを起動し直す。
+   ```powershell
+   # Claude Code の接続先、APIキー、モデルをユーザ環境変数に設定
+   [Environment]::SetEnvironmentVariable("ANTHROPIC_BASE_URL", "http://localhost:8000", "User")
+   [Environment]::SetEnvironmentVariable("ANTHROPIC_AUTH_TOKEN", "<api-key>", "User")
+   [Environment]::SetEnvironmentVariable("ANTHROPIC_MODEL", "<model-id>", "User")
+   ```
+
+2. [設定を反映する](#-設定を反映する)に従って、`claude`やVSCodeを起動し直す
 
 ### 💜 Zoo Codeで使う場合
 
@@ -557,19 +584,22 @@ Piは、OpenAI互換API（`/v1/chat/completions`）で接続する。
 
 ### 🔌 OpenAI互換LLMサーバとの接続を確認する
 
-LLMサーバに接続でき、モデルIDが正しいことを、モデルの一覧で確認する。
+1. LLMサーバに接続でき、モデルIDが正しいことを、モデルの一覧で確認する
 
-```powershell
-# 1. APIキーを画面に表示せずに入力
-$ApiKey = [Net.NetworkCredential]::new('', (Read-Host "API key" -AsSecureString)).Password
-# 2. LLMサーバから利用可能なモデルIDの一覧を取得
-(Invoke-RestMethod -Uri "http://localhost:8000/v1/models" -Headers @{ Authorization = "Bearer $ApiKey" }).data.id
-# 3. 入力したAPIキーを消去
-Remove-Variable ApiKey
-```
+   ```powershell
+   # 1. APIキーを画面に表示せずに入力
+   $ApiKey = [Net.NetworkCredential]::new('', (Read-Host "API key" -AsSecureString)).Password
+   # 2. LLMサーバから利用可能なモデルIDの一覧を取得
+   (Invoke-RestMethod -Uri "http://localhost:8000/v1/models" -Headers @{ Authorization = "Bearer $ApiKey" }).data.id
+   # 3. 入力したAPIキーを消去
+   Remove-Variable ApiKey
+   ```
 
-一覧に`<model-id>`に設定した値が表示されれば、接続とモデルIDは正しい。
-次に、設定したコーディングエージェントで「1+1の答えだけを返してください。ファイルの編集やコマンドの実行はしないでください。」のような簡単なプロンプトを送り、応答が返ることを確認する。
+   一覧に`<model-id>`に設定した値が表示されれば、接続とモデルIDは正しい。
+
+2. 設定したコーディングエージェントで「1+1の答えだけを返してください。ファイルの編集やコマンドの実行はしないでください。」のような簡単なプロンプトを送り、応答が返ることを確認する
+
+エラーになった場合は、以下で原因を確認する。
 
 | エラー | 主な原因 |
 | --- | --- |
@@ -581,141 +611,171 @@ Remove-Variable ApiKey
 ### 🔁 設定を反映する
 
 9.で設定したユーザ環境変数は、設定後に起動したプログラムにだけ反映される。
-起動中の`codex`や`claude`、`pi`を終了し、PowerShellを開き直してから起動する。
-VSCodeの統合ターミナルや拡張機能は、VSCode起動時の環境変数を引き継ぐため、VSCodeのウィンドウをすべて閉じてから起動し直す。
+
+1. 起動中の`codex`や`claude`、`pi`を終了し、PowerShellを開き直してから起動する
+2. VSCodeの統合ターミナルや拡張機能は、VSCode起動時の環境変数を引き継ぐため、VSCodeのウィンドウをすべて閉じてから起動し直す
 
 ## 10. 重複したPATHを除去
 
 ここまでの手順でユーザ環境変数PATHに重複して追加されたディレクトリを、順序を保ったまま除去する。
 
-```powershell
-# ユーザ環境変数 PATH の重複を除去
-[Environment]::SetEnvironmentVariable("Path", (([Environment]::GetEnvironmentVariable("Path", "User") -split ';' | Where-Object { $_ } | Select-Object -Unique) -join ';'), "User")
-```
+1. ユーザ環境変数PATHの重複を除去する
 
-PATHを反映するため、**PowerShellを開き直してから**次の手順へ進む。
+   ```powershell
+   # ユーザ環境変数 PATH の重複を除去
+   [Environment]::SetEnvironmentVariable("Path", (([Environment]::GetEnvironmentVariable("Path", "User") -split ';' | Where-Object { $_ } | Select-Object -Unique) -join ';'), "User")
+   ```
+
+2. PATHを反映するため、**PowerShellを開き直す**
 
 ## 11. 動作確認
 
-```powershell
-# インストールしたコマンドのバージョンを確認する
-git --version
-crane version
-mise --version
-node --version
-npm --version
-python --version
-pwsh --version
-code --version
-uv --version
-jq --version
-pandoc --version
-rg --version
-opencode --version
-codex --version
-claude --version
-copilot --version
-pi --version
-git-cz --version
-pnpm --version
-tsc --version
-tsx --version
-vp --version
-npm ls --global --depth=0
-ruff --version
-pre-commit --version
-pytest --version
-codespell --version
-yamllint --version
-python -m pip show graphifyy
-code --list-extensions
-```
+1. インストールしたコマンドのバージョンを確認する
 
-すべてのコマンドでバージョンまたは一覧が表示され、「認識されません」やエラーが表示されなければ完了。
-`npm ls`と`code --list-extensions`の結果に、5.と7.でインストールしたパッケージと拡張機能がすべて含まれ、`pip show`でGraphify（`graphifyy`）の`Version:`が表示されることを確認する。
-バージョンの表示はインストールの確認であり、9.のLLMとの接続などの機能の確認ではない。
+   ```powershell
+   # インストールしたコマンドのバージョンを確認する
+   git --version
+   crane version
+   mise --version
+   node --version
+   npm --version
+   python --version
+   pwsh --version
+   code --version
+   uv --version
+   jq --version
+   pandoc --version
+   rg --version
+   opencode --version
+   codex --version
+   claude --version
+   copilot --version
+   pi --version
+   git-cz --version
+   pnpm --version
+   tsc --version
+   tsx --version
+   vp --version
+   npm ls --global --depth=0
+   ruff --version
+   pre-commit --version
+   pytest --version
+   codespell --version
+   yamllint --version
+   python -m pip show graphifyy
+   code --list-extensions
+   ```
+
+   すべてのコマンドでバージョンまたは一覧が表示され、「認識されません」やエラーが表示されなければ完了。
+   `npm ls`と`code --list-extensions`の結果に、5.と7.でインストールしたパッケージと拡張機能がすべて含まれ、`pip show`でGraphify（`graphifyy`）の`Version:`が表示されることを確認する。
+   バージョンの表示はインストールの確認であり、9.のLLMとの接続などの機能の確認ではない。
 
 ## 12. 有用なAgent Skillsをインストール
 
 12.と13.は、プロジェクトのファイルを追加・更新する。
 既存のプロジェクトで実行する場合は、事前に変更をコミットしておき、実行後に`git status`で変更内容を確認する。
-`<project-root>`は、対象プロジェクトのルートディレクトリ（`.git`があるディレクトリ）に置き換える。
-
-```powershell
-# プロジェクトのルートへ移動
-Set-Location -LiteralPath '<project-root>'
-```
 
 Agent Skillsは、コーディングエージェントに特定の作業手順や知識を与える指示ファイルの集まりである。
 skills CLIは、指定したSkillsを`.agents\skills`へ追加する。導入済みの他のSkillsは削除しないが、同じ名前のSkillは上書きする。
 `graphify agents install --project`は、プロジェクトにGraphify用の設定を追加する。
 
+1. プロジェクトのルートへ移動する。`<project-root>`は、対象プロジェクトのルートディレクトリ（`.git`があるディレクトリ）に置き換える
+
+   ```powershell
+   # プロジェクトのルートへ移動
+   Set-Location -LiteralPath '<project-root>'
+   ```
+
+2. 以下の各節のSkillsを導入し、[導入したSkillsを確認する](#-導入したskillsを確認する)で確認する
+
 ### 🧠 Matt Pocock Skills
 
-```powershell
-# Matt Pocock Skills を導入
-npx skills@latest add mattpocock/skills --agent universal --yes --skill ask-matt code-review codebase-design diagnosing-bugs domain-modeling grill-me grill-with-docs grilling handoff implement improve-codebase-architecture prototype research resolving-merge-conflicts setup-matt-pocock-skills tdd teach to-questionnaire to-spec to-tickets triage wait-what wayfinder wizard writing-great-skills
-```
+1. Matt Pocock Skillsを導入する
+
+   ```powershell
+   # Matt Pocock Skills を導入
+   npx skills@latest add mattpocock/skills --agent universal --yes --skill ask-matt code-review codebase-design diagnosing-bugs domain-modeling grill-me grill-with-docs grilling handoff implement improve-codebase-architecture prototype research resolving-merge-conflicts setup-matt-pocock-skills tdd teach to-questionnaire to-spec to-tickets triage wait-what wayfinder wizard writing-great-skills
+   ```
 
 ### 📊 Graphify
 
-```powershell
-# 6.でインストールした Graphify をプロジェクトへ導入
-graphify agents install --project
-```
+1. 6.でインストールしたGraphifyをプロジェクトへ導入する
+
+   ```powershell
+   # 6.でインストールした Graphify をプロジェクトへ導入
+   graphify agents install --project
+   ```
 
 ### 🌐 agent-browser
 
-```powershell
-# 1. agent-browser をインストール
-npm install -g agent-browser
-# 2. agent-browser を導入
-npx agent-browser install
-# 3. agent-browser のインストールを確認
-npm ls --global agent-browser
-```
+1. agent-browserをインストールし、agent-browserが使うブラウザを導入する
+
+   ```powershell
+   # 1. agent-browser をインストール
+   npm install -g agent-browser
+   # 2. agent-browser を導入
+   npx agent-browser install
+   ```
+
+2. agent-browserのインストールを確認する
+
+   ```powershell
+   # agent-browser のインストールを確認
+   npm ls --global agent-browser
+   ```
 
 ### 💻 プログラミング系スキル
 
-```powershell
-# 1. React
-npx skills@latest add vercel-labs/agent-skills --agent universal --yes --skill react-best-practices
-# 2. Python
-npx skills@latest add trailofbits/skills --agent universal --yes --skill modern-python codeql insecure-defaults
-# 3. Java / Spring Boot
-npx skills@latest add github/awesome-copilot --agent universal --yes --skill java-springboot spring-boot-testing
-# 4. Ponytail; Tight coding
-npx skills@latest add DietrichGebert/ponytail --agent universal --yes --skill ponytail ponytail-review ponytail-audit
-```
+1. 言語やフレームワークごとのSkillsを導入する
+
+   ```powershell
+   # 1. React
+   npx skills@latest add vercel-labs/agent-skills --agent universal --yes --skill react-best-practices
+   # 2. Python
+   npx skills@latest add trailofbits/skills --agent universal --yes --skill modern-python codeql insecure-defaults
+   # 3. Java / Spring Boot
+   npx skills@latest add github/awesome-copilot --agent universal --yes --skill java-springboot spring-boot-testing
+   # 4. Ponytail; Tight coding
+   npx skills@latest add DietrichGebert/ponytail --agent universal --yes --skill ponytail ponytail-review ponytail-audit
+   ```
 
 ### ✅ 導入したSkillsを確認する
 
-```powershell
-# プロジェクトに導入された Skills を一覧表示
-npx skills@latest list
-```
+1. プロジェクトに導入されたSkillsを一覧表示する
 
-`--skill`に指定したSkill名がすべて一覧にあれば完了（導入済みのSkillsも一覧に表示される）。
-skills CLIは、指定したSkill名の一部がリポジトリに存在しなくてもエラーにしないため、指定したSkill名がすべて一覧にあることを確認する。
-不足している場合はSkill名の誤りやリポジトリ側の変更を、実行前になかった、指定していないSkillsが増えている場合は`--skill`の指定漏れを確認する。
+   ```powershell
+   # プロジェクトに導入された Skills を一覧表示
+   npx skills@latest list
+   ```
+
+   `--skill`に指定したSkill名がすべて一覧にあれば完了（導入済みのSkillsも一覧に表示される）。
+   skills CLIは、指定したSkill名の一部がリポジトリに存在しなくてもエラーにしないため、指定したSkill名がすべて一覧にあることを確認する。
+   不足している場合はSkill名の誤りやリポジトリ側の変更を、実行前になかった、指定していないSkillsが増えている場合は`--skill`の指定漏れを確認する。
 
 ## 13. OpenSpecをプロジェクトに導入
 
-- `openspec init`の`--force`は、旧形式のOpenSpec管理ファイルを確認なしで整理するオプションである。OpenSpecが生成したファイル以外は削除しないが、OpenSpecが生成したファイルは再生成される。
+1. OpenSpec 1.17.0をインストールする
 
-```powershell
-# 1. OpenSpec 1.17.0 をインストール
-npm install --global @fission-ai/openspec@1.17.0
-mise reshim
-openspec --version
+   ```powershell
+   # OpenSpec 1.17.0 をインストール
+   npm install --global @fission-ai/openspec@1.17.0
+   mise reshim
+   openspec --version
+   ```
 
-# 2. OpenSpecをプロジェクトへ導入
-Set-Location -LiteralPath '<project-root>'
-openspec init --tools agents --force --profile custom --no-animation
-openspec config set telemetry.enabled false
-```
+   `openspec --version`で`1.17.0`が表示されれば完了。
 
-`openspec --version`で`1.17.0`が表示され、プロジェクトのルートに`openspec`ディレクトリが作成されていれば完了。
+2. OpenSpecをプロジェクトへ導入する
+   - `openspec init`の`--force`は、旧形式のOpenSpec管理ファイルを確認なしで整理するオプションである。OpenSpecが生成したファイル以外は削除しないが、OpenSpecが生成したファイルは再生成される
+
+   ```powershell
+   # OpenSpecをプロジェクトへ導入
+   Set-Location -LiteralPath '<project-root>'
+   openspec init --tools agents --force --profile custom --no-animation
+   openspec config set telemetry.enabled false
+   ```
+
+   プロジェクトのルートに`openspec`ディレクトリが作成されていれば完了。
 
 ## 🩺 トラブルシューティング
 
