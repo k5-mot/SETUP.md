@@ -179,6 +179,7 @@ tar --version
   - [Python](https://github.com/trailofbits/skills)
   - [Java / Spring Boot](https://github.com/github/awesome-copilot)
   - [Ponytail関連のSkills](https://github.com/DietrichGebert/ponytail)
+  - [Pi Agent Companion](https://pi.dev/packages/pi-vscode-sr)（`pi-vscode-sr`）
 
 ## 0. 開域側PCで資材をダウンロードする
 
@@ -396,8 +397,8 @@ $NpmPackages = @(
     'skills'
 )
 
-# 2. 依存パッケージごとnpmキャッシュへ保存（OpenSpecは13.で使うため 1.17.0 に固定して保存）
-npm install --global --prefix (Join-Path $Work "npm-prefix") --cache (Join-Path $NpmDir "npm-cache") @NpmPackages "@fission-ai/openspec@1.17.0"
+# 2. 依存パッケージごとnpmキャッシュへ保存（OpenSpecは13.で使うため 1.17.0 に固定して保存。pi-vscode-sr は12.で使う）
+npm install --global --prefix (Join-Path $Work "npm-prefix") --cache (Join-Path $NpmDir "npm-cache") @NpmPackages "@fission-ai/openspec@1.17.0" "pi-vscode-sr"
 if ($LASTEXITCODE -ne 0) {
     throw "Failed to download npm packages."
 }
@@ -773,11 +774,19 @@ foreach ($Source in (Get-Content "$HOME\offline-dist\skills\skills.json" -Raw | 
 # 3. 6.でインストールした Graphify をプロジェクトへ導入
 graphify agents install --project
 
-# 4. プロジェクトに導入された Skills を一覧表示
+# 4. npmキャッシュから Pi Agent Companion のPiパッケージをプロジェクトへ導入し、Piの作業用ファイルを .gitignore に追記
+$env:npm_config_offline = 'true'
+$env:npm_config_cache = "$HOME\offline-dist\npm\npm-cache"
+pi install npm:pi-vscode-sr -l
+Remove-Item Env:npm_config_offline, Env:npm_config_cache
+Add-Content -LiteralPath .gitignore -Value '.pi/review-requests/', '.pi/review-results/', '.pi/tmp/', '.pi/.vscode-ready'
+
+# 5. プロジェクトに導入された Skills と Piパッケージを一覧表示
 skills list
+pi list
 ```
 
-`skills.json`に記載したSkill名がすべて一覧にあれば完了。確認方法と不一致の場合の対応は、[SETUP.mdの導入したSkillsを確認する](SETUP.md#-導入したskillsを確認する)を参照する。
+`skills.json`に記載したSkill名がすべて一覧にあり、`pi list`の一覧に`npm:pi-vscode-sr`が表示されれば完了。確認方法と不一致の場合の対応は、[SETUP.mdの導入したSkillsを確認する](SETUP.md#-導入したskillsを確認する)を参照する。
 
 ## 13. OpenSpecをプロジェクトに導入
 

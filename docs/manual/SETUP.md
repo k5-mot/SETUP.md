@@ -39,6 +39,7 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
   - [Graphify](#-graphify)
   - [agent-browser](#-agent-browser)
   - [プログラミング系スキル](#-プログラミング系スキル)
+  - [Pi Agent Companion](#-pi-agent-companion)
   - [導入したSkillsを確認する](#-導入したskillsを確認する)
 - [13. OpenSpecをプロジェクトに導入](#13-openspecをプロジェクトに導入)
 - [🩺 トラブルシューティング](#-トラブルシューティング)
@@ -141,6 +142,7 @@ winget --version
   - [React](https://github.com/vercel-labs/agent-skills)
   - [Python](https://github.com/trailofbits/skills)
   - [Java / Spring Boot](https://github.com/github/awesome-copilot)
+  - [Pi Agent Companion](https://pi.dev/packages/pi-vscode-sr)（`pi-vscode-sr`）
   - [Ponytail関連のSkills](https://github.com/DietrichGebert/ponytail)
 
 ## 1. テレメトリーを無効化する
@@ -621,6 +623,22 @@ npx skills@latest add github/awesome-copilot --agent universal --yes --skill jav
 # 4. Ponytail; Tight coding
 npx skills@latest add DietrichGebert/ponytail --agent universal --yes --skill ponytail ponytail-review ponytail-audit
 ```
+
+### 🤍 Pi Agent Companion
+
+7.でインストールしたVSCode拡張機能（`serhioromano.vscode-pi-sr`）とPiを連携させるため、Piパッケージ`pi-vscode-sr`をプロジェクトに導入する。
+Piの作業用ファイルは`.pi`ディレクトリに作成されるため、`.gitignore`に追記してGitの管理対象から外す。
+
+```powershell
+# 1. Pi Agent Companion のPiパッケージをプロジェクトへ導入
+pi install npm:pi-vscode-sr -l
+# 2. Piの作業用ファイルを .gitignore に追記
+Add-Content -LiteralPath .gitignore -Value '.pi/review-requests/', '.pi/review-results/', '.pi/tmp/', '.pi/.vscode-ready'
+# 3. プロジェクトに導入された Piパッケージを一覧表示
+pi list
+```
+
+一覧に`npm:pi-vscode-sr`が表示されれば完了。
 
 ### ✅ 導入したSkillsを確認する
 
