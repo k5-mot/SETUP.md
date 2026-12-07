@@ -601,6 +601,7 @@ code --list-extensions --show-versions
 
 [SETUP.mdの9. コーディングエージェントにローカルLLMを設定する](SETUP.md#9-コーディングエージェントにローカルllmを設定する)と同じ手順で設定する。
 `localhost`の代わりに閉域内のLLMサーバを使う場合は、URLのホスト名を置き換える。
+設定後は、[SETUP.mdの設定を反映する](SETUP.md#-設定を反映する)に従って、PowerShellやVSCodeを起動し直す。
 
 ## 10. 重複したPATHを除去
 

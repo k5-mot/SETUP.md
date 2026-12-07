@@ -24,6 +24,7 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
   - [Codexで使う場合](#-codexで使う場合)
   - [Claude Codeで使う場合](#-claude-codeで使う場合)
   - [Zoo Codeで使う場合](#-zoo-codeで使う場合)
+  - [設定を反映する](#-設定を反映する)
 - [10. 重複したPATHを除去](#10-重複したpathを除去)
 - [11. 動作確認](#11-動作確認)
 - [12. OpenSpecをプロジェクトに導入](#12-openspecをプロジェクトに導入)
@@ -175,6 +176,9 @@ curl.exe -fsSL -o "$env:TEMP\crane.tar.gz" https://github.com/google/go-containe
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$HOME\.local\bin", "User")
 ```
 
+1.から3.で設定したユーザ環境変数（テレメトリー無効化、PATH）は、設定後に起動したPowerShellにだけ反映される。
+4.で`mise`を認識させるため、**PowerShellを開き直してから**次の手順へ進む。
+
 ## 4. miseで、Python/Node.jsをインストールする
 
 ```powershell
@@ -188,7 +192,7 @@ mise reshim
 [Environment]::SetEnvironmentVariable("Path", "$env:LOCALAPPDATA\mise\shims;" + [Environment]::GetEnvironmentVariable("Path", "User"), "User")
 ```
 
-ここまでに設定した環境変数を反映するため、**PowerShellを開き直してから**次の手順へ進む。
+miseのshimsのPATHを反映するため、**PowerShellを開き直してから**次の手順へ進む。
 
 ## 5. npmパッケージをインストール
 
@@ -337,6 +341,12 @@ vLLMはMessages APIにも対応しているため、同じサーバに接続で�
    - `Base URL`: `http://localhost:8000/v1`
    - `API Key`: `<api-key>`
    - `Model ID`: `<model-id>`
+
+### 🔁 設定を反映する
+
+9.で設定したユーザ環境変数は、設定後に起動したプログラムにだけ反映される。
+起動中の`codex`や`claude`を終了し、PowerShellを開き直してから起動する。
+VSCodeの統合ターミナルや拡張機能は、VSCode起動時の環境変数を引き継ぐため、VSCodeのウィンドウをすべて閉じてから起動し直す。
 
 ## 10. 重複したPATHを除去
 
