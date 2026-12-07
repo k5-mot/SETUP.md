@@ -157,6 +157,7 @@ tar --version
   - [`openai.codex-audio`](https://marketplace.visualstudio.com/items?itemName=openai.codex-audio)
   - [`openai.chatgpt`](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt)
   - [`sst-dev.opencode-v2`](https://marketplace.visualstudio.com/items?itemName=sst-dev.opencode-v2)
+  - [`serhioromano.vscode-pi-sr`](https://marketplace.visualstudio.com/items?itemName=serhioromano.vscode-pi-sr)
   - [`ms-vscode-remote.remote-wsl`](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-wsl)
   - [`ms-vscode-remote.remote-containers`](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
   - [`ms-vscode-remote.remote-ssh`](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh)
@@ -467,6 +468,7 @@ $ExtensionIds = @(
     'openai.codex-audio'
     'openai.chatgpt'
     'sst-dev.opencode-v2'
+    'serhioromano.vscode-pi-sr'
     'ms-vscode-remote.remote-wsl'
     'ms-vscode-remote.remote-containers'
     'ms-vscode-remote.remote-ssh'
