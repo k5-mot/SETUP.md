@@ -21,8 +21,8 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
 offline-dist/
 ├─ tools/                  # Git、PowerShell、VSCode、Python、Node.js、uv、jq、Pandoc、ripgrep
 ├─ npm/                    # npmキャッシュとnpmパッケージ一覧
-├─ pip/                    # wheelとpipパッケージ一覧
-├─ vsix/                   # VSIXとインストール順序
+├─ pip/                    # wheel（ビルド済みのPythonパッケージ）とpipパッケージ一覧
+├─ vsix/                   # VSIX（VSCode拡張機能のパッケージ）とインストール順序
 └─ skills/                 # Agent Skillsのリポジトリと導入するSkill一覧
 ```
 
@@ -159,7 +159,7 @@ PowerShellの起動方法やコードブロックの実行方法は、[SETUP.md�
 
 ## 0. 開域側PCで資材をダウンロードする
 
-0-1から0-5までは、**同一のPowerShellセッション**で順に実行する。
+0-1から0-5までは、**同一のPowerShellセッション**（起動してから閉じるまでの、1つのPowerShellのウィンドウ）で順に実行する。
 途中でセッションを閉じた場合は、0-1から再実行する。
 
 ### 0-1 開発ツールをダウンロードする
@@ -167,6 +167,7 @@ PowerShellの起動方法やコードブロックの実行方法は、[SETUP.md�
 共通設定を行い、SETUP.mdの2.でwingetからインストールしているツール、Git、Python/Node.jsの配布物をダウンロードする。
 閉域側でユーザインストールするため、Pythonはpython.orgのインストーラを、Node.jsはnodejs.orgのzipをダウンロードする（Node.jsのMSIは管理者権限が必要なため）。
 Git、Pandoc、Pythonのインストーラは配布元がチェックサムファイルを公開していないため、HTTPSでのダウンロードのみとする。それ以外は配布元のチェックサムで検証する。
+チェックサムは、ファイルが破損・改ざんされていないかを確かめるための値であり、本書ではSHA256というハッシュ関数で計算した値を使う。
 0-2、0-3では、SETUP.mdで構築済みの`npm`と`python`を使う。
 
 ```powershell
@@ -553,6 +554,7 @@ Get-ChildItem -LiteralPath "$HOME\offline-dist" -Name
 
 SETUP.mdの2.でwingetを使ってインストールしているツールのうちmiseを除くツールとGitを、配布物からインストールする。
 Python/Node.jsは4.でインストールするため、miseは使用しない。
+インストーラは、サイレントインストール（画面操作なしでのインストール）で実行する。
 
 ```powershell
 # 1. 資材の場所と作業ディレクトリを設定し、インストール先ディレクトリを作成

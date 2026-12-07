@@ -49,7 +49,7 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
 - 一般ユーザ権限のPowerShellで実行できること（管理者権限は不要）
 - インターネットに接続できること
 - wingetが利用できること
-- 9.でローカルLLMを使う場合は、OpenAI互換APIを提供するLLMサーバ（vLLMなど）が起動していること
+- 9.でローカルLLMを使う場合は、OpenAI互換API（OpenAIのAPIと同じ形式で呼び出せるAPI）を提供するLLMサーバ（vLLMなど）が起動していること
 
 以下で前提条件を確認する。
 
@@ -140,7 +140,8 @@ winget --version
 
 ## 1. テレメトリーを無効化する
 
-各ツールが利用状況を外部へ送信しないよう、最初にテレメトリー無効化用の環境変数をユーザ環境変数に設定する。
+各ツールが利用状況を外部へ送信しないよう、最初にテレメトリー（利用状況の自動送信）無効化用の環境変数をユーザ環境変数に設定する。
+環境変数は、プログラムが起動時に読み込む設定値である。ユーザ環境変数に設定した値は、自分のユーザで起動するプログラムに適用される。
 
 ```powershell
 # 1. 共通
@@ -178,6 +179,7 @@ foreach ($PackageId in $PackageIds) {
 ```
 
 wingetは、ポータブル版のパッケージ（mise、uv、jq、ripgrep）のリンクを`%LOCALAPPDATA%\Microsoft\WinGet\Links`に作成するが、環境によってはリンクが作成されず、PATHが通らない場合がある。
+PATHは、コマンド名だけで実行できるよう、実行ファイルを探すディレクトリの一覧を設定した環境変数である。
 そのため、ツールごとに実行ファイルのあるディレクトリをユーザ環境変数PATHへ追加する（重複したディレクトリは10.で除去する）。
 ポータブル版のパッケージは`%LOCALAPPDATA%\Microsoft\WinGet\Packages`配下に展開され、ディレクトリ名にバージョンを含む場合があるため、実行ファイルを検索してディレクトリを決める。
 
@@ -237,6 +239,8 @@ crane version
 
 ## 4. miseで、Python/Node.jsをインストールする
 
+miseは、shims（`python`や`node`などのコマンドを、miseが管理するバージョンへ振り分ける中継用の実行ファイル）を通してPython/Node.jsを実行する。
+
 ```powershell
 # 1. Python 3.14 と Node.js 24 LTS をインストール
 mise use --global python@3.14 node@24
@@ -262,6 +266,8 @@ node --version
 
 ## 5. npmパッケージをインストール
 
+npmは、Node.jsのパッケージ管理ツールである。`--global`を付けると、どのディレクトリからでも使えるコマンドとしてインストールする。
+
 ```powershell
 # 1. npm パッケージをまとめてインストール
 npm install --global @opencode/cli @openai/codex @anthropic-ai/claude-code @github/copilot git-cz markdownlint-cli2 pnpm typescript tsx vite-plus
@@ -274,6 +280,8 @@ npm ls --global --depth=0
 `npm error`が表示されず、一覧にインストールしたパッケージがすべて表示されれば完了。
 
 ## 6. pipパッケージをインストール
+
+pipは、Pythonのパッケージ管理ツールである。
 
 ```powershell
 # 1. pip パッケージをまとめてインストール
@@ -535,6 +543,7 @@ openspec config set telemetry.enabled false
 
 ## 13. 有用なAgent Skillsをインストール
 
+Agent Skillsは、コーディングエージェントに特定の作業手順や知識を与える指示ファイルの集まりである。
 skills CLIは、指定したSkillsを`.agents\skills`へ追加する。導入済みの他のSkillsは削除しないが、同じ名前のSkillは上書きする。
 `graphify agents install --project`は、プロジェクトにGraphify用の設定を追加する。
 
