@@ -180,36 +180,50 @@ foreach ($PackageId in $PackageIds) {
 }
 ```
 
-wingetは、ポータブル版のパッケージ（mise、uv、jq、ripgrep）のリンクを`%LOCALAPPDATA%\Microsoft\WinGet\Links`に作成するが、環境によってはリンクが作成されず、PATHが通らない場合がある。
-PATHは、コマンド名だけで実行できるよう、実行ファイルを探すディレクトリの一覧を設定した環境変数である。
-そのため、ツールごとに実行ファイルのあるディレクトリをユーザ環境変数PATHへ追加する（重複したディレクトリは10.で除去する）。
-ポータブル版のパッケージは`%LOCALAPPDATA%\Microsoft\WinGet\Packages`配下に展開され、ディレクトリ名にバージョンを含む場合があるため、実行ファイルを検索してディレクトリを決める。
+- インストール時にPATHが追加されない場合の対処：
 
-```powershell
-# 1. ポータブル版パッケージの展開先から、実行ファイルのあるディレクトリを検索
-$WinGetPackages = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages"
-$MiseDir = (Get-ChildItem -Path "$WinGetPackages\jdx.mise_*" -Recurse -Filter "mise.exe" | Select-Object -First 1).DirectoryName
-$UvDir = (Get-ChildItem -Path "$WinGetPackages\astral-sh.uv_*" -Recurse -Filter "uv.exe" | Select-Object -First 1).DirectoryName
-$JqDir = (Get-ChildItem -Path "$WinGetPackages\jqlang.jq_*" -Recurse -Filter "jq.exe" | Select-Object -First 1).DirectoryName
-$RipgrepDir = (Get-ChildItem -Path "$WinGetPackages\BurntSushi.ripgrep.MSVC_*" -Recurse -Filter "rg.exe" | Select-Object -First 1).DirectoryName
+> [!TIP]
+> **対処1：ポータブル版のツールを`WinGet\Links`にリンクし、PATHに追加する**
+>
+> ```powershell
+> # 1. リンクの作成先を作成し、ユーザ環境変数 PATH に追加
+> $Links = "$env:LOCALAPPDATA\Microsoft\WinGet\Links"
+> New-Item -ItemType Directory -Path $Links -Force | Out-Null
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$Links", "User")
+> # 2. mise
+> New-Item -ItemType HardLink -Path "$Links\mise.exe" -Target "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\jdx.mise_Microsoft.Winget.Source_8wekyb3d8bbwe\mise\bin\mise.exe" -Force | Out-Null
+> # 3. uv
+> New-Item -ItemType HardLink -Path "$Links\uv.exe" -Target "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe\uv.exe" -Force | Out-Null
+> New-Item -ItemType HardLink -Path "$Links\uvx.exe" -Target "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe\uvx.exe" -Force | Out-Null
+> # 4. jq
+> New-Item -ItemType HardLink -Path "$Links\jq.exe" -Target "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\jqlang.jq_Microsoft.Winget.Source_8wekyb3d8bbwe\jq.exe" -Force | Out-Null
+> # 5. ripgrep（展開先のディレクトリ名にバージョンを含むため、ワイルドカードで指定）
+> New-Item -ItemType HardLink -Path "$Links\rg.exe" -Target "$((Resolve-Path "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BurntSushi.ripgrep.MSVC_Microsoft.Winget.Source_8wekyb3d8bbwe\ripgrep-*-x86_64-pc-windows-msvc").Path)\rg.exe" -Force | Out-Null
+> ```
 
-# 2. Git
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Programs\Git\cmd", "User")
-# 3. PowerShell 7（msix のため、実行エイリアスのディレクトリ）
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WindowsApps", "User")
-# 4. VSCode
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin", "User")
-# 5. mise
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$MiseDir", "User")
-# 6. uv
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$UvDir", "User")
-# 7. jq
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$JqDir", "User")
-# 8. Pandoc
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Pandoc", "User")
-# 9. ripgrep
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$RipgrepDir", "User")
-```
+<!-- 2つのアラートを別のブロックとして表示するための区切り -->
+
+> [!TIP]
+> **対処2：各ツールのディレクトリをPATHに追加する**
+>
+> ```powershell
+> # 1. Git
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Programs\Git\cmd", "User")
+> # 2. PowerShell 7（msix のため、実行エイリアスのディレクトリ）
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WindowsApps", "User")
+> # 3. VSCode
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin", "User")
+> # 4. mise
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Packages\jdx.mise_Microsoft.Winget.Source_8wekyb3d8bbwe\mise\bin", "User")
+> # 5. uv
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe", "User")
+> # 6. jq
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Packages\jqlang.jq_Microsoft.Winget.Source_8wekyb3d8bbwe", "User")
+> # 7. Pandoc
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Pandoc", "User")
+> # 8. ripgrep（展開先のディレクトリ名にバージョンを含むため、ワイルドカードで指定）
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$((Resolve-Path "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BurntSushi.ripgrep.MSVC_Microsoft.Winget.Source_8wekyb3d8bbwe\ripgrep-*-x86_64-pc-windows-msvc").Path)", "User")
+> ```
 
 ## 3. craneをインストールする
 
