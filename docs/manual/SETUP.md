@@ -142,6 +142,26 @@ foreach ($PackageId in $PackageIds) {
 }
 ```
 
+wingetの環境によっては、インストールしたツールのPATHが通らない場合がある。
+ツールごとに、インストール先をユーザ環境変数PATHへ追加する（同じディレクトリが重複した分は10.で除去する）。
+
+```powershell
+# 1. PowerShell 7（msix の実行エイリアス）
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WindowsApps", "User")
+# 2. VSCode
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin", "User")
+# 3. mise
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links", "User")
+# 4. uv
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links", "User")
+# 5. jq
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links", "User")
+# 6. Pandoc
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Pandoc", "User")
+# 7. ripgrep
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links", "User")
+```
+
 ## 3. craneをインストールする
 
 - [crane](https://github.com/google/go-containerregistry/blob/main/cmd/crane/doc/crane.md)
@@ -158,16 +178,13 @@ curl.exe -fsSL -o "$env:TEMP\crane.tar.gz" https://github.com/google/go-containe
 ## 4. miseで、Python/Node.jsをインストールする
 
 ```powershell
-# 1. mise をユーザ環境変数  PATH に追加
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Links", "User")
-
-# 2. Python 3.14 と Node.js 24 LTS をインストール
+# 1. Python 3.14 と Node.js 24 LTS をインストール
 mise use --global python@3.14 node@24
 
-# 3. shims を更新
+# 2. shims を更新
 mise reshim
 
-# 4. ユーザ環境変数 PATH の先頭に mise の shims を追加
+# 3. ユーザ環境変数 PATH の先頭に mise の shims を追加
 [Environment]::SetEnvironmentVariable("Path", "$env:LOCALAPPDATA\mise\shims;" + [Environment]::GetEnvironmentVariable("Path", "User"), "User")
 ```
 
