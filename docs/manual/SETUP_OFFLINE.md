@@ -199,231 +199,234 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
 チェックサムは、ファイルが破損・改ざんされていないかを確かめるための値であり、本書ではSHA256というハッシュ関数で計算した値を使う。
 0-2、0-3では、SETUP.mdで構築済みの`npm`と`python`を使う。
 
-```powershell
-# 1. エラー時に中断し、Windows PowerShell 5.1でのダウンロード速度低下とTLSエラーを防ぐ
-$ErrorActionPreference = "Stop"
-$ProgressPreference = "SilentlyContinue"
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+1. 共通設定を行い、開発ツールとPython/Node.jsの配布物をダウンロードして検証する
 
-# 2. 資材の出力先と作業ディレクトリを設定
-$Dist = Join-Path $env:TEMP "offline-dist"
-$Work = Join-Path $env:TEMP "offline-dist-work"
-$ToolsDir = Join-Path $Dist "tools"
-$NpmDir = Join-Path $Dist "npm"
-$PipDir = Join-Path $Dist "pip"
-$VsixDir = Join-Path $Dist "vsix"
-$SkillsDir = Join-Path $Dist "skills"
+   ```powershell
+   # 1. エラー時に中断し、Windows PowerShell 5.1でのダウンロード速度低下とTLSエラーを防ぐ
+   $ErrorActionPreference = "Stop"
+   $ProgressPreference = "SilentlyContinue"
+   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-# 3. ディレクトリを作成
-foreach ($Dir in @($Dist, $Work, $ToolsDir, $NpmDir, $PipDir, $VsixDir, $SkillsDir)) {
-    New-Item -ItemType Directory -Path $Dir -Force | Out-Null
-}
+   # 2. 資材の出力先と作業ディレクトリを設定
+   $Dist = Join-Path $env:TEMP "offline-dist"
+   $Work = Join-Path $env:TEMP "offline-dist-work"
+   $ToolsDir = Join-Path $Dist "tools"
+   $NpmDir = Join-Path $Dist "npm"
+   $PipDir = Join-Path $Dist "pip"
+   $VsixDir = Join-Path $Dist "vsix"
+   $SkillsDir = Join-Path $Dist "skills"
 
-# 4. GitHub APIを使わず、releases/latest のリダイレクト先から最新タグを取得する関数
-function Get-GitHubLatestTag {
-    param([Parameter(Mandatory)][string]$Repo)
-    $Request = [Net.HttpWebRequest]::Create("https://github.com/$Repo/releases/latest")
-    $Request.Method = "HEAD"
-    $Request.AllowAutoRedirect = $false
-    $Response = $Request.GetResponse()
-    try {
-        $Location = $Response.Headers["Location"]
-    }
-    finally {
-        $Response.Close()
-    }
-    if (-not $Location) {
-        throw "Failed to resolve latest release: $Repo"
-    }
-    ($Location -split '/')[-1]
-}
+   # 3. ディレクトリを作成
+   foreach ($Dir in @($Dist, $Work, $ToolsDir, $NpmDir, $PipDir, $VsixDir, $SkillsDir)) {
+       New-Item -ItemType Directory -Path $Dir -Force | Out-Null
+   }
 
-# 5. ダウンロードしたファイルを配布元のチェックサムファイルで検証する関数
-function Test-FileChecksum {
-    param(
-        [Parameter(Mandatory)][string]$File,
-        [Parameter(Mandatory)][string]$ChecksumUrl
-    )
-    $SumFile = Join-Path $Work ([IO.Path]::GetRandomFileName())
-    Invoke-WebRequest -Uri $ChecksumUrl -OutFile $SumFile -UseBasicParsing
-    $FileName = Split-Path $File -Leaf
-    $Lines = @(Get-Content -LiteralPath $SumFile | Where-Object { $_ -match '[0-9a-fA-F]{64}' })
-    Remove-Item -LiteralPath $SumFile -Force
+   # 4. GitHub APIを使わず、releases/latest のリダイレクト先から最新タグを取得する関数
+   function Get-GitHubLatestTag {
+       param([Parameter(Mandatory)][string]$Repo)
+       $Request = [Net.HttpWebRequest]::Create("https://github.com/$Repo/releases/latest")
+       $Request.Method = "HEAD"
+       $Request.AllowAutoRedirect = $false
+       $Response = $Request.GetResponse()
+       try {
+           $Location = $Response.Headers["Location"]
+       }
+       finally {
+           $Response.Close()
+       }
+       if (-not $Location) {
+           throw "Failed to resolve latest release: $Repo"
+       }
+       ($Location -split '/')[-1]
+   }
 
-    # 「<hash>  <file>」形式はファイル名で、ハッシュ単体の形式はその1行で照合する。
-    $Line = $Lines | Where-Object { $_ -match "(^|[\s*/])$([regex]::Escape($FileName))\s*$" } | Select-Object -First 1
-    if (-not $Line -and $Lines.Count -eq 1) {
-        $Line = $Lines[0]
-    }
-    if (-not $Line) {
-        throw "Checksum entry not found: $FileName"
-    }
-    $Expected = [regex]::Match($Line, '[0-9a-fA-F]{64}').Value.ToUpperInvariant()
-    $Actual = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash
-    if ($Actual -ne $Expected) {
-        throw "SHA256 mismatch: $FileName"
-    }
-    Write-Host "Verified: $FileName"
-}
+   # 5. ダウンロードしたファイルを配布元のチェックサムファイルで検証する関数
+   function Test-FileChecksum {
+       param(
+           [Parameter(Mandatory)][string]$File,
+           [Parameter(Mandatory)][string]$ChecksumUrl
+       )
+       $SumFile = Join-Path $Work ([IO.Path]::GetRandomFileName())
+       Invoke-WebRequest -Uri $ChecksumUrl -OutFile $SumFile -UseBasicParsing
+       $FileName = Split-Path $File -Leaf
+       $Lines = @(Get-Content -LiteralPath $SumFile | Where-Object { $_ -match '[0-9a-fA-F]{64}' })
+       Remove-Item -LiteralPath $SumFile -Force
 
-# 6. GitHub Releasesから資材をダウンロードし、チェックサムがあれば検証する関数
-function Save-GitHubReleaseAsset {
-    param(
-        [Parameter(Mandatory)][string]$Repo,
-        [Parameter(Mandatory)][string]$Tag,
-        [Parameter(Mandatory)][string]$FileName,
-        [string]$ChecksumFile
-    )
-    $BaseUrl = "https://github.com/$Repo/releases/download/$Tag"
-    $OutFile = Join-Path $ToolsDir $FileName
-    Invoke-WebRequest -Uri "$BaseUrl/$FileName" -OutFile $OutFile -UseBasicParsing
-    Write-Host "Downloaded: $Repo $Tag $FileName"
-    if ($ChecksumFile) {
-        Test-FileChecksum -File $OutFile -ChecksumUrl "$BaseUrl/$ChecksumFile"
-    }
-}
+       # 「<hash>  <file>」形式はファイル名で、ハッシュ単体の形式はその1行で照合する。
+       $Line = $Lines | Where-Object { $_ -match "(^|[\s*/])$([regex]::Escape($FileName))\s*$" } | Select-Object -First 1
+       if (-not $Line -and $Lines.Count -eq 1) {
+           $Line = $Lines[0]
+       }
+       if (-not $Line) {
+           throw "Checksum entry not found: $FileName"
+       }
+       $Expected = [regex]::Match($Line, '[0-9a-fA-F]{64}').Value.ToUpperInvariant()
+       $Actual = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash
+       if ($Actual -ne $Expected) {
+           throw "SHA256 mismatch: $FileName"
+       }
+       Write-Host "Verified: $FileName"
+   }
 
-# 7. GitHub Releasesで配布されているツールを列挙（タグからファイル名とチェックサムファイル名を決める）
-$Assets = @(
-    @{
-        Repo     = 'git-for-windows/git'
-        File     = { param($Tag)
-            # v2.x.y.windows.1 は Git-2.x.y-64-bit.exe、windows.N（N>1）は Git-2.x.y.N-64-bit.exe になる。
-            if ($Tag -notmatch '^v(?<Version>[\d.]+)\.windows\.(?<Rev>\d+)$') { throw "Unexpected tag: $Tag" }
-            $Version = if ($Matches.Rev -eq '1') { $Matches.Version } else { "$($Matches.Version).$($Matches.Rev)" }
-            "Git-$Version-64-bit.exe"
-        }
-        Checksum = { param($Tag, $File) $null }
-    }
-    @{
-        Repo     = 'PowerShell/PowerShell'
-        File     = { param($Tag) "PowerShell-$($Tag.TrimStart('v'))-win-x64.zip" }
-        Checksum = { param($Tag, $File) 'hashes.sha256' }
-    }
-    @{
-        Repo     = 'astral-sh/uv'
-        File     = { param($Tag) 'uv-x86_64-pc-windows-msvc.zip' }
-        Checksum = { param($Tag, $File) "$File.sha256" }
-    }
-    @{
-        Repo     = 'jqlang/jq'
-        File     = { param($Tag) 'jq-windows-amd64.exe' }
-        Checksum = { param($Tag, $File) 'sha256sum.txt' }
-    }
-    @{
-        Repo     = 'jgm/pandoc'
-        File     = { param($Tag) "pandoc-$Tag-windows-x86_64.msi" }
-        Checksum = { param($Tag, $File) $null }
-    }
-    @{
-        Repo     = 'BurntSushi/ripgrep'
-        File     = { param($Tag) "ripgrep-$Tag-x86_64-pc-windows-msvc.zip" }
-        Checksum = { param($Tag, $File) "$File.sha256" }
-    }
-)
+   # 6. GitHub Releasesから資材をダウンロードし、チェックサムがあれば検証する関数
+   function Save-GitHubReleaseAsset {
+       param(
+           [Parameter(Mandatory)][string]$Repo,
+           [Parameter(Mandatory)][string]$Tag,
+           [Parameter(Mandatory)][string]$FileName,
+           [string]$ChecksumFile
+       )
+       $BaseUrl = "https://github.com/$Repo/releases/download/$Tag"
+       $OutFile = Join-Path $ToolsDir $FileName
+       Invoke-WebRequest -Uri "$BaseUrl/$FileName" -OutFile $OutFile -UseBasicParsing
+       Write-Host "Downloaded: $Repo $Tag $FileName"
+       if ($ChecksumFile) {
+           Test-FileChecksum -File $OutFile -ChecksumUrl "$BaseUrl/$ChecksumFile"
+       }
+   }
 
-# 8. 最新リリースをダウンロードして検証
-foreach ($Asset in $Assets) {
-    $Tag = Get-GitHubLatestTag -Repo $Asset.Repo
-    $File = & $Asset.File $Tag
-    Save-GitHubReleaseAsset `
-        -Repo $Asset.Repo `
-        -Tag $Tag `
-        -FileName $File `
-        -ChecksumFile (& $Asset.Checksum $Tag $File)
-}
+   # 7. GitHub Releasesで配布されているツールを列挙（タグからファイル名とチェックサムファイル名を決める）
+   $Assets = @(
+       @{
+           Repo     = 'git-for-windows/git'
+           File     = { param($Tag)
+               # v2.x.y.windows.1 は Git-2.x.y-64-bit.exe、windows.N（N>1）は Git-2.x.y.N-64-bit.exe になる。
+               if ($Tag -notmatch '^v(?<Version>[\d.]+)\.windows\.(?<Rev>\d+)$') { throw "Unexpected tag: $Tag" }
+               $Version = if ($Matches.Rev -eq '1') { $Matches.Version } else { "$($Matches.Version).$($Matches.Rev)" }
+               "Git-$Version-64-bit.exe"
+           }
+           Checksum = { param($Tag, $File) $null }
+       }
+       @{
+           Repo     = 'PowerShell/PowerShell'
+           File     = { param($Tag) "PowerShell-$($Tag.TrimStart('v'))-win-x64.zip" }
+           Checksum = { param($Tag, $File) 'hashes.sha256' }
+       }
+       @{
+           Repo     = 'astral-sh/uv'
+           File     = { param($Tag) 'uv-x86_64-pc-windows-msvc.zip' }
+           Checksum = { param($Tag, $File) "$File.sha256" }
+       }
+       @{
+           Repo     = 'jqlang/jq'
+           File     = { param($Tag) 'jq-windows-amd64.exe' }
+           Checksum = { param($Tag, $File) 'sha256sum.txt' }
+       }
+       @{
+           Repo     = 'jgm/pandoc'
+           File     = { param($Tag) "pandoc-$Tag-windows-x86_64.msi" }
+           Checksum = { param($Tag, $File) $null }
+       }
+       @{
+           Repo     = 'BurntSushi/ripgrep'
+           File     = { param($Tag) "ripgrep-$Tag-x86_64-pc-windows-msvc.zip" }
+           Checksum = { param($Tag, $File) "$File.sha256" }
+       }
+   )
 
-# 9. VSCode（ユーザインストーラ版）をダウンロードし、更新APIが返すSHA256で検証
-$VSCodeRelease = Invoke-RestMethod -Uri "https://update.code.visualstudio.com/api/update/win32-x64-user/stable/latest"
-$VSCodeSetup = Join-Path $ToolsDir "VSCodeUserSetup-x64-$($VSCodeRelease.productVersion).exe"
-Invoke-WebRequest -Uri $VSCodeRelease.url -OutFile $VSCodeSetup -UseBasicParsing
-if ((Get-FileHash -LiteralPath $VSCodeSetup -Algorithm SHA256).Hash -ne $VSCodeRelease.sha256hash.ToUpperInvariant()) {
-    throw "SHA256 mismatch: VSCode"
-}
-Write-Host "Verified: $(Split-Path $VSCodeSetup -Leaf)"
+   # 8. 最新リリースをダウンロードして検証
+   foreach ($Asset in $Assets) {
+       $Tag = Get-GitHubLatestTag -Repo $Asset.Repo
+       $File = & $Asset.File $Tag
+       Save-GitHubReleaseAsset `
+           -Repo $Asset.Repo `
+           -Tag $Tag `
+           -FileName $File `
+           -ChecksumFile (& $Asset.Checksum $Tag $File)
+   }
 
-# 10. インストーラが公開されている最新の Python 3.14.x を判定し、インストーラをダウンロード
-$PythonVersions = (Invoke-WebRequest -Uri "https://www.python.org/ftp/python/" -UseBasicParsing).Links.href |
-    Where-Object { $_ -match '^3\.14\.\d+/$' } |
-    ForEach-Object { [version]$_.TrimEnd('/') } |
-    Sort-Object -Descending
-$PythonVersion = $null
-foreach ($Version in $PythonVersions) {
-    try {
-        Invoke-WebRequest -Uri "https://www.python.org/ftp/python/$Version/python-$Version-amd64.exe" -Method Head -UseBasicParsing | Out-Null
-        $PythonVersion = "$Version"
-        break
-    }
-    catch {
-        # プレリリースのみのディレクトリにはインストーラがないため、次のバージョンを確認する。
-    }
-}
-if (-not $PythonVersion) {
-    throw "Python 3.14 installer not found."
-}
-Invoke-WebRequest -Uri "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-amd64.exe" -OutFile (Join-Path $ToolsDir "python-$PythonVersion-amd64.exe") -UseBasicParsing
+   # 9. VSCode（ユーザインストーラ版）をダウンロードし、更新APIが返すSHA256で検証
+   $VSCodeRelease = Invoke-RestMethod -Uri "https://update.code.visualstudio.com/api/update/win32-x64-user/stable/latest"
+   $VSCodeSetup = Join-Path $ToolsDir "VSCodeUserSetup-x64-$($VSCodeRelease.productVersion).exe"
+   Invoke-WebRequest -Uri $VSCodeRelease.url -OutFile $VSCodeSetup -UseBasicParsing
+   if ((Get-FileHash -LiteralPath $VSCodeSetup -Algorithm SHA256).Hash -ne $VSCodeRelease.sha256hash.ToUpperInvariant()) {
+       throw "SHA256 mismatch: VSCode"
+   }
+   Write-Host "Verified: $(Split-Path $VSCodeSetup -Leaf)"
 
-# 11. Node.js 24 の最新版を SHASUMS256.txt から判定し、zip をダウンロードして検証
-$NodeBaseUrl = "https://nodejs.org/dist/latest-v24.x"
-$NodeZipName = [regex]::Match((Invoke-WebRequest -Uri "$NodeBaseUrl/SHASUMS256.txt" -UseBasicParsing).Content, 'node-v[\d.]+-win-x64\.zip').Value
-Invoke-WebRequest -Uri "$NodeBaseUrl/$NodeZipName" -OutFile (Join-Path $ToolsDir $NodeZipName) -UseBasicParsing
-Test-FileChecksum -File (Join-Path $ToolsDir $NodeZipName) -ChecksumUrl "$NodeBaseUrl/SHASUMS256.txt"
-```
+   # 10. インストーラが公開されている最新の Python 3.14.x を判定し、インストーラをダウンロード
+   $PythonVersions = (Invoke-WebRequest -Uri "https://www.python.org/ftp/python/" -UseBasicParsing).Links.href |
+       Where-Object { $_ -match '^3\.14\.\d+/$' } |
+       ForEach-Object { [version]$_.TrimEnd('/') } |
+       Sort-Object -Descending
+   $PythonVersion = $null
+   foreach ($Version in $PythonVersions) {
+       try {
+           Invoke-WebRequest -Uri "https://www.python.org/ftp/python/$Version/python-$Version-amd64.exe" -Method Head -UseBasicParsing | Out-Null
+           $PythonVersion = "$Version"
+           break
+       }
+       catch {
+           # プレリリースのみのディレクトリにはインストーラがないため、次のバージョンを確認する。
+       }
+   }
+   if (-not $PythonVersion) {
+       throw "Python 3.14 installer not found."
+   }
+   Invoke-WebRequest -Uri "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-amd64.exe" -OutFile (Join-Path $ToolsDir "python-$PythonVersion-amd64.exe") -UseBasicParsing
+
+   # 11. Node.js 24 の最新版を SHASUMS256.txt から判定し、zip をダウンロードして検証
+   $NodeBaseUrl = "https://nodejs.org/dist/latest-v24.x"
+   $NodeZipName = [regex]::Match((Invoke-WebRequest -Uri "$NodeBaseUrl/SHASUMS256.txt" -UseBasicParsing).Content, 'node-v[\d.]+-win-x64\.zip').Value
+   Invoke-WebRequest -Uri "$NodeBaseUrl/$NodeZipName" -OutFile (Join-Path $ToolsDir $NodeZipName) -UseBasicParsing
+   Test-FileChecksum -File (Join-Path $ToolsDir $NodeZipName) -ChecksumUrl "$NodeBaseUrl/SHASUMS256.txt"
+   ```
 
 ### 0-2 npmパッケージをダウンロードする
 
 依存パッケージを含めてnpmキャッシュへ保存し、閉域側で`npm install --offline`できるようにする。
 ダウンロード時の検証（integrity）はnpmが行う。
 プラットフォーム別のバイナリを含むパッケージがあるため、閉域側と同じWindows x64のPCで実行する。
-12.でskills CLIから導入するAgent Skillsのリポジトリも、あわせてダウンロードする。
 `agent-browser`はブラウザ本体を追加でダウンロードするため、閉域環境では対象外とする。
 
-```powershell
-# 1. 閉域側の5.でまとめてインストールする npm パッケージを列挙（skills は12.で使う）
-$NpmPackages = @(
-    '@opencode/cli'
-    '@openai/codex'
-    '@anthropic-ai/claude-code'
-    '@github/copilot'
-    '@earendil-works/pi-coding-agent'
-    'git-cz'
-    'markdownlint-cli2'
-    'pnpm'
-    'typescript'
-    'tsx'
-    'vite-plus'
-    'skills'
-)
+1. npmパッケージを依存パッケージごとnpmキャッシュへ保存し、12.でskills CLIから導入するAgent Skillsのリポジトリもダウンロードする
 
-# 2. 依存パッケージごとnpmキャッシュへ保存（OpenSpecは13.で使うため 1.17.0 に固定して保存。pi-vscode-sr は9.で使う）
-npm install --global --prefix (Join-Path $Work "npm-prefix") --cache (Join-Path $NpmDir "npm-cache") @NpmPackages "@fission-ai/openspec@1.17.0" "pi-vscode-sr"
-if ($LASTEXITCODE -ne 0) {
-    throw "Failed to download npm packages."
-}
+   ```powershell
+   # 1. 閉域側の5.でまとめてインストールする npm パッケージを列挙（skills は12.で使う）
+   $NpmPackages = @(
+       '@opencode/cli'
+       '@openai/codex'
+       '@anthropic-ai/claude-code'
+       '@github/copilot'
+       '@earendil-works/pi-coding-agent'
+       'git-cz'
+       'markdownlint-cli2'
+       'pnpm'
+       'typescript'
+       'tsx'
+       'vite-plus'
+       'skills'
+   )
 
-# 3. パッケージ一覧を保存
-$NpmPackages | Set-Content -LiteralPath (Join-Path $NpmDir "npm-packages.txt") -Encoding UTF8
+   # 2. 依存パッケージごとnpmキャッシュへ保存（OpenSpecは13.で使うため 1.17.0 に固定して保存。pi-vscode-sr は9.で使う）
+   npm install --global --prefix (Join-Path $Work "npm-prefix") --cache (Join-Path $NpmDir "npm-cache") @NpmPackages "@fission-ai/openspec@1.17.0" "pi-vscode-sr"
+   if ($LASTEXITCODE -ne 0) {
+       throw "Failed to download npm packages."
+   }
 
-# 4. 導入するSkillのリポジトリとSkill名を列挙し、閉域側で使うため保存
-$SkillSources = @(
-    @{ Repo = 'mattpocock/skills'; Skills = @('ask-matt', 'code-review', 'codebase-design', 'diagnosing-bugs', 'domain-modeling', 'grill-me', 'grill-with-docs', 'grilling', 'handoff', 'implement', 'improve-codebase-architecture', 'prototype', 'research', 'resolving-merge-conflicts', 'setup-matt-pocock-skills', 'tdd', 'teach', 'to-questionnaire', 'to-spec', 'to-tickets', 'triage', 'wait-what', 'wayfinder', 'wizard', 'writing-great-skills') }
-    @{ Repo = 'vercel-labs/agent-skills'; Skills = @('react-best-practices') }
-    @{ Repo = 'trailofbits/skills'; Skills = @('modern-python', 'codeql', 'insecure-defaults') }
-    @{ Repo = 'github/awesome-copilot'; Skills = @('java-springboot', 'spring-boot-testing') }
-    @{ Repo = 'DietrichGebert/ponytail'; Skills = @('ponytail', 'ponytail-review', 'ponytail-audit') }
-)
-$SkillSources | ConvertTo-Json -Depth 3 |
-    Set-Content -LiteralPath (Join-Path $SkillsDir "skills.json") -Encoding UTF8
+   # 3. パッケージ一覧を保存
+   $NpmPackages | Set-Content -LiteralPath (Join-Path $NpmDir "npm-packages.txt") -Encoding UTF8
 
-# 5. 各リポジトリのデフォルトブランチをzipでダウンロード
-foreach ($Source in $SkillSources) {
-    $FileName = ($Source.Repo -replace '/', '__') + ".zip"
-    Invoke-WebRequest `
-        -Uri "https://github.com/$($Source.Repo)/archive/HEAD.zip" `
-        -OutFile (Join-Path $SkillsDir $FileName) `
-        -UseBasicParsing
-}
-```
+   # 4. 導入するSkillのリポジトリとSkill名を列挙し、閉域側で使うため保存
+   $SkillSources = @(
+       @{ Repo = 'mattpocock/skills'; Skills = @('ask-matt', 'code-review', 'codebase-design', 'diagnosing-bugs', 'domain-modeling', 'grill-me', 'grill-with-docs', 'grilling', 'handoff', 'implement', 'improve-codebase-architecture', 'prototype', 'research', 'resolving-merge-conflicts', 'setup-matt-pocock-skills', 'tdd', 'teach', 'to-questionnaire', 'to-spec', 'to-tickets', 'triage', 'wait-what', 'wayfinder', 'wizard', 'writing-great-skills') }
+       @{ Repo = 'vercel-labs/agent-skills'; Skills = @('react-best-practices') }
+       @{ Repo = 'trailofbits/skills'; Skills = @('modern-python', 'codeql', 'insecure-defaults') }
+       @{ Repo = 'github/awesome-copilot'; Skills = @('java-springboot', 'spring-boot-testing') }
+       @{ Repo = 'DietrichGebert/ponytail'; Skills = @('ponytail', 'ponytail-review', 'ponytail-audit') }
+   )
+   $SkillSources | ConvertTo-Json -Depth 3 |
+       Set-Content -LiteralPath (Join-Path $SkillsDir "skills.json") -Encoding UTF8
+
+   # 5. 各リポジトリのデフォルトブランチをzipでダウンロード
+   foreach ($Source in $SkillSources) {
+       $FileName = ($Source.Repo -replace '/', '__') + ".zip"
+       Invoke-WebRequest `
+           -Uri "https://github.com/$($Source.Repo)/archive/HEAD.zip" `
+           -OutFile (Join-Path $SkillsDir $FileName) `
+           -UseBasicParsing
+   }
+   ```
 
 ### 0-3 pipパッケージをダウンロードする
 
@@ -432,154 +435,163 @@ foreach ($Source in $SkillSources) {
 閉域側でビルドが発生しないよう、`--only-binary=:all:`でwheelのみを対象とする（wheelが配布されていないパッケージはここでエラーになる）。
 ダウンロード時の検証はpipが行う。
 
-```powershell
-# 1. 閉域側の6.でまとめてインストールする pip パッケージを列挙
-$PipPackages = @(
-    'ruff'
-    'pre-commit'
-    'pytest'
-    'codespell'
-    'yamllint'
-    'graphifyy'
-)
+1. pipパッケージを、依存パッケージを含めたwheelとしてダウンロードする
 
-# 2. 依存パッケージを含めたwheelをダウンロード
-python -m pip download @PipPackages --only-binary=:all: --platform win_amd64 --python-version 3.14 --implementation cp --dest (Join-Path $PipDir "wheels")
-if ($LASTEXITCODE -ne 0) {
-    throw "Failed to download wheels."
-}
+   ```powershell
+   # 1. 閉域側の6.でまとめてインストールする pip パッケージを列挙
+   $PipPackages = @(
+       'ruff'
+       'pre-commit'
+       'pytest'
+       'codespell'
+       'yamllint'
+       'graphifyy'
+   )
 
-# 3. パッケージ一覧を保存
-$PipPackages | Set-Content -LiteralPath (Join-Path $PipDir "pip-packages.txt") -Encoding UTF8
-```
+   # 2. 依存パッケージを含めたwheelをダウンロード
+   python -m pip download @PipPackages --only-binary=:all: --platform win_amd64 --python-version 3.14 --implementation cp --dest (Join-Path $PipDir "wheels")
+   if ($LASTEXITCODE -ne 0) {
+       throw "Failed to download wheels."
+   }
+
+   # 3. パッケージ一覧を保存
+   $PipPackages | Set-Content -LiteralPath (Join-Path $PipDir "pip-packages.txt") -Encoding UTF8
+   ```
 
 ### 0-4 VSCode拡張機能をダウンロードする
 
-Visual Studio Marketplaceから、各拡張機能の最新の安定版VSIXをダウンロードする。
+1. Visual Studio Marketplaceから、各拡張機能の最新の安定版VSIXをダウンロードする
 
-```powershell
-# 1. VSCode 拡張機能を列挙（閉域側でこの順にインストールする。拡張機能パックや同梱先の拡張機能は、同梱される拡張機能の後に置く）
-$ExtensionIds = @(
-    'GitHub.copilot'
-    'GitHub.copilot-chat'
-    'ZooCodeOrganization.zoo-code'
-    'anthropic.claude-code'
-    'openai.codex-audio'
-    'openai.chatgpt'
-    'sst-dev.opencode-v2'
-    'serhioromano.vscode-pi-sr'
-    'ms-vscode-remote.remote-wsl'
-    'ms-vscode-remote.remote-containers'
-    'ms-vscode-remote.remote-ssh'
-    'ms-vscode.remote-server'
-    'ms-vscode-remote.vscode-remote-extensionpack'
-    'ms-python.debugpy'
-    'ms-python.vscode-python-envs'
-    'ms-python.vscode-pylance'
-    'ms-python.python'
-    'charliermarsh.ruff'
-    'DavidAnson.vscode-markdownlint'
-    'bierner.markdown-mermaid'
-    'redhat.vscode-yaml'
-    'tamasfe.even-better-toml'
-)
+   ```powershell
+   # 1. VSCode 拡張機能を列挙（閉域側でこの順にインストールする。拡張機能パックや同梱先の拡張機能は、同梱される拡張機能の後に置く）
+   $ExtensionIds = @(
+       'GitHub.copilot'
+       'GitHub.copilot-chat'
+       'ZooCodeOrganization.zoo-code'
+       'anthropic.claude-code'
+       'openai.codex-audio'
+       'openai.chatgpt'
+       'sst-dev.opencode-v2'
+       'serhioromano.vscode-pi-sr'
+       'ms-vscode-remote.remote-wsl'
+       'ms-vscode-remote.remote-containers'
+       'ms-vscode-remote.remote-ssh'
+       'ms-vscode.remote-server'
+       'ms-vscode-remote.vscode-remote-extensionpack'
+       'ms-python.debugpy'
+       'ms-python.vscode-python-envs'
+       'ms-python.vscode-pylance'
+       'ms-python.python'
+       'charliermarsh.ruff'
+       'DavidAnson.vscode-markdownlint'
+       'bierner.markdown-mermaid'
+       'redhat.vscode-yaml'
+       'tamasfe.even-better-toml'
+   )
 
-# 2. 安定版かつWindows x64対応のVSIXをダウンロード
-$VsixFiles = foreach ($ExtensionId in $ExtensionIds) {
-    $Body = @{
-        filters = @(@{
-            criteria = @(@{ filterType = 7; value = $ExtensionId })
-            pageSize = 1
-        })
-        # IncludeVersions | IncludeFiles | IncludeVersionProperties | IncludeAssetUri
-        flags = 147
-    } | ConvertTo-Json -Depth 5
+   # 2. 安定版かつWindows x64対応のVSIXをダウンロード
+   $VsixFiles = foreach ($ExtensionId in $ExtensionIds) {
+       $Body = @{
+           filters = @(@{
+               criteria = @(@{ filterType = 7; value = $ExtensionId })
+               pageSize = 1
+           })
+           # IncludeVersions | IncludeFiles | IncludeVersionProperties | IncludeAssetUri
+           flags = 147
+       } | ConvertTo-Json -Depth 5
 
-    $Response = Invoke-RestMethod `
-        -Method Post `
-        -Uri "https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery" `
-        -ContentType "application/json" `
-        -Headers @{ Accept = "application/json;api-version=3.0-preview.1" } `
-        -Body $Body
-    $Extension = $Response.results[0].extensions | Select-Object -First 1
-    if (-not $Extension) {
-        throw "Extension not found: $ExtensionId"
-    }
+       $Response = Invoke-RestMethod `
+           -Method Post `
+           -Uri "https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery" `
+           -ContentType "application/json" `
+           -Headers @{ Accept = "application/json;api-version=3.0-preview.1" } `
+           -Body $Body
+       $Extension = $Response.results[0].extensions | Select-Object -First 1
+       if (-not $Extension) {
+           throw "Extension not found: $ExtensionId"
+       }
 
-    # プレリリース版と他プラットフォーム向けを除外し、最新版を選ぶ。
-    $Version = $Extension.versions | Where-Object {
-        ($null -eq $_.targetPlatform -or $_.targetPlatform -eq 'win32-x64') -and
-        -not ($_.properties | Where-Object { $_.key -eq 'Microsoft.VisualStudio.Code.PreRelease' -and $_.value -eq 'true' })
-    } | Select-Object -First 1
+       # プレリリース版と他プラットフォーム向けを除外し、最新版を選ぶ。
+       $Version = $Extension.versions | Where-Object {
+           ($null -eq $_.targetPlatform -or $_.targetPlatform -eq 'win32-x64') -and
+           -not ($_.properties | Where-Object { $_.key -eq 'Microsoft.VisualStudio.Code.PreRelease' -and $_.value -eq 'true' })
+       } | Select-Object -First 1
 
-    $Source = ($Version.files | Where-Object { $_.assetType -eq 'Microsoft.VisualStudio.Services.VSIXPackage' }).source
-    $FileName = "$ExtensionId-$($Version.version).vsix"
-    Invoke-WebRequest -Uri $Source -OutFile (Join-Path $VsixDir $FileName) -UseBasicParsing
-    Write-Host "Downloaded: $FileName"
-    $FileName
-}
+       $Source = ($Version.files | Where-Object { $_.assetType -eq 'Microsoft.VisualStudio.Services.VSIXPackage' }).source
+       $FileName = "$ExtensionId-$($Version.version).vsix"
+       Invoke-WebRequest -Uri $Source -OutFile (Join-Path $VsixDir $FileName) -UseBasicParsing
+       Write-Host "Downloaded: $FileName"
+       $FileName
+   }
 
-# 3. インストール順序を保存
-$VsixFiles | Set-Content -LiteralPath (Join-Path $VsixDir "extensions.txt") -Encoding UTF8
-```
+   # 3. インストール順序を保存
+   $VsixFiles | Set-Content -LiteralPath (Join-Path $VsixDir "extensions.txt") -Encoding UTF8
+   ```
 
 ### 0-5 資材をzipにまとめて搬出する
 
-```powershell
-# 1. 資材をzipにまとめる（Compress-Archiveの2GB制限を避けるため tar を使い、エクスプローラーでも展開できるよう「.」ではなくフォルダ名を指定する）
-$ZipFile = Join-Path $HOME ("offline-dist-{0:yyyyMMdd}.zip" -f (Get-Date))
-tar -a -c -f $ZipFile -C $Dist @((Get-ChildItem -LiteralPath $Dist).Name)
-if ($LASTEXITCODE -ne 0) {
-    throw "Failed to create $ZipFile"
-}
+1. 資材をzipにまとめる
 
-# 2. 資材ディレクトリと作業ディレクトリを削除
-Remove-Item -LiteralPath $Dist, $Work -Recurse -Force -ErrorAction SilentlyContinue
+   ```powershell
+   # 1. 資材をzipにまとめる（Compress-Archiveの2GB制限を避けるため tar を使い、エクスプローラーでも展開できるよう「.」ではなくフォルダ名を指定する）
+   $ZipFile = Join-Path $HOME ("offline-dist-{0:yyyyMMdd}.zip" -f (Get-Date))
+   tar -a -c -f $ZipFile -C $Dist @((Get-ChildItem -LiteralPath $Dist).Name)
+   if ($LASTEXITCODE -ne 0) {
+       throw "Failed to create $ZipFile"
+   }
 
-# 3. zipのパスとサイズを確認
-Get-Item -LiteralPath $ZipFile | Select-Object FullName, @{ Name = "SizeMB"; Expression = { [math]::Round($_.Length / 1MB) } }
-```
+   # 2. 資材ディレクトリと作業ディレクトリを削除
+   Remove-Item -LiteralPath $Dist, $Work -Recurse -Force -ErrorAction SilentlyContinue
 
-`FullName`にzipのパスが、`SizeMB`にサイズが表示されれば完了。
+   # 3. zipのパスとサイズを確認
+   Get-Item -LiteralPath $ZipFile | Select-Object FullName, @{ Name = "SizeMB"; Expression = { [math]::Round($_.Length / 1MB) } }
+   ```
 
-`$HOME\offline-dist-<日付>.zip`を、組織の持ち込み規程（ウイルススキャンなど）に従って外部媒体へコピーし、閉域側PCへ搬入する。
+   `FullName`にzipのパスが、`SizeMB`にサイズが表示されれば完了。
+
+2. `$HOME\offline-dist-<日付>.zip`を、組織の持ち込み規程（ウイルススキャンなど）に従って外部媒体へコピーし、閉域側PCへ搬入する
 
 ## 1. テレメトリーを無効化する
 
 各ツールが利用状況を外部へ送信しないよう、最初にテレメトリー無効化用の環境変数をユーザ環境変数に設定する。
 ここからは閉域側PCで実行する。
-設定後、PowerShellを開き直してから次の手順へ進む。
 
-```powershell
-# 1. 共通の DO_NOT_TRACK 規約（OpenSpec、skills CLI、Claude Code など）
-[Environment]::SetEnvironmentVariable("DO_NOT_TRACK", "1", "User")
-# 2. OpenSpec
-[Environment]::SetEnvironmentVariable("OPENSPEC_TELEMETRY", "0", "User")
-# 3. skills CLI / Claude Code
-[Environment]::SetEnvironmentVariable("DISABLE_TELEMETRY", "1", "User")
-# 4. Claude Code（エラー報告と、自動更新などの必須でない通信を無効化）
-[Environment]::SetEnvironmentVariable("DISABLE_ERROR_REPORTING", "1", "User")
-[Environment]::SetEnvironmentVariable("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1", "User")
-# 5. PowerShell 7（pwsh 起動前に設定されている必要がある）
-[Environment]::SetEnvironmentVariable("POWERSHELL_TELEMETRY_OPTOUT", "1", "User")
-```
+1. テレメトリー無効化用の環境変数を、ユーザ環境変数に設定する
+
+   ```powershell
+   # 1. 共通の DO_NOT_TRACK 規約（OpenSpec、skills CLI、Claude Code など）
+   [Environment]::SetEnvironmentVariable("DO_NOT_TRACK", "1", "User")
+   # 2. OpenSpec
+   [Environment]::SetEnvironmentVariable("OPENSPEC_TELEMETRY", "0", "User")
+   # 3. skills CLI / Claude Code
+   [Environment]::SetEnvironmentVariable("DISABLE_TELEMETRY", "1", "User")
+   # 4. Claude Code（エラー報告と、自動更新などの必須でない通信を無効化）
+   [Environment]::SetEnvironmentVariable("DISABLE_ERROR_REPORTING", "1", "User")
+   [Environment]::SetEnvironmentVariable("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1", "User")
+   # 5. PowerShell 7（pwsh 起動前に設定されている必要がある）
+   [Environment]::SetEnvironmentVariable("POWERSHELL_TELEMETRY_OPTOUT", "1", "User")
+   ```
+
+2. **PowerShellを開き直す**
 
 ## 2. 資材を展開する
 
-搬入した`offline-dist-<日付>.zip`を`$HOME`へコピーしてから、以下を実行する。
 以降の各手順は、PowerShellを開き直しても続きから実行できる。
 
-```powershell
-# 最新の資材zipを $HOME\offline-dist へ展開
-$ZipFile = Get-ChildItem -LiteralPath $HOME -Filter "offline-dist-*.zip" | Sort-Object Name -Descending | Select-Object -First 1
-Remove-Item -LiteralPath "$HOME\offline-dist" -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Path "$HOME\offline-dist" -Force | Out-Null
-tar -xf $ZipFile.FullName -C "$HOME\offline-dist"
-# 展開されたディレクトリを確認
-Get-ChildItem -LiteralPath "$HOME\offline-dist" -Name
-```
+1. 搬入した`offline-dist-<日付>.zip`を`$HOME`へコピーする
+2. 資材を展開する
 
-`npm`、`pip`、`skills`、`tools`、`vsix`の5つが表示されれば完了。
+   ```powershell
+   # 最新の資材zipを $HOME\offline-dist へ展開
+   $ZipFile = Get-ChildItem -LiteralPath $HOME -Filter "offline-dist-*.zip" | Sort-Object Name -Descending | Select-Object -First 1
+   Remove-Item -LiteralPath "$HOME\offline-dist" -Recurse -Force -ErrorAction SilentlyContinue
+   New-Item -ItemType Directory -Path "$HOME\offline-dist" -Force | Out-Null
+   tar -xf $ZipFile.FullName -C "$HOME\offline-dist"
+   # 展開されたディレクトリを確認
+   Get-ChildItem -LiteralPath "$HOME\offline-dist" -Name
+   ```
+
+   `npm`、`pip`、`skills`、`tools`、`vsix`の5つが表示されれば完了。
 
 ## 3. 開発ツールをインストールする
 
@@ -587,229 +599,256 @@ SETUP.mdの2.でwingetを使ってインストールしているツールのう�
 Python/Node.jsは4.でインストールするため、miseは使用しない。
 インストーラは、サイレントインストール（画面操作なしでのインストール）で実行する。
 
-```powershell
-# 1. 資材の場所と作業ディレクトリを設定し、インストール先ディレクトリを作成
-$Tools = "$HOME\offline-dist\tools"
-$Work = Join-Path $env:TEMP "offline-setup"
-New-Item -ItemType Directory -Path "$HOME\.local\bin", "$HOME\.local\opt\pwsh", $Work -Force | Out-Null
+1. 開発ツールをインストールし、ユーザ環境変数PATHに追加する
 
-# 2. 単体の実行ファイルで動くツールを展開し、$HOME\.local\bin へ配置
-foreach ($Filter in "uv-x86_64-pc-windows-msvc.zip", "ripgrep-*-x86_64-pc-windows-msvc.zip") {
-    tar -xf (Get-ChildItem -LiteralPath $Tools -Filter $Filter | Select-Object -First 1).FullName -C $Work
-}
-Get-ChildItem -LiteralPath $Work -Recurse -Include "uv.exe", "uvx.exe", "uvw.exe", "rg.exe" |
-    Copy-Item -Destination "$HOME\.local\bin" -Force
-Copy-Item -LiteralPath "$Tools\jq-windows-amd64.exe" -Destination "$HOME\.local\bin\jq.exe" -Force
+   ```powershell
+   # 1. 資材の場所と作業ディレクトリを設定し、インストール先ディレクトリを作成
+   $Tools = "$HOME\offline-dist\tools"
+   $Work = Join-Path $env:TEMP "offline-setup"
+   New-Item -ItemType Directory -Path "$HOME\.local\bin", "$HOME\.local\opt\pwsh", $Work -Force | Out-Null
 
-# 3. PowerShell 7 をディレクトリごと配置
-tar -xf (Get-ChildItem -LiteralPath $Tools -Filter "PowerShell-*-win-x64.zip" | Select-Object -First 1).FullName -C "$HOME\.local\opt\pwsh"
+   # 2. 単体の実行ファイルで動くツールを展開し、$HOME\.local\bin へ配置
+   foreach ($Filter in "uv-x86_64-pc-windows-msvc.zip", "ripgrep-*-x86_64-pc-windows-msvc.zip") {
+       tar -xf (Get-ChildItem -LiteralPath $Tools -Filter $Filter | Select-Object -First 1).FullName -C $Work
+   }
+   Get-ChildItem -LiteralPath $Work -Recurse -Include "uv.exe", "uvx.exe", "uvw.exe", "rg.exe" |
+       Copy-Item -Destination "$HOME\.local\bin" -Force
+   Copy-Item -LiteralPath "$Tools\jq-windows-amd64.exe" -Destination "$HOME\.local\bin\jq.exe" -Force
 
-# 4. Git、VSCode、Pandoc をユーザ権限でサイレントインストール
-Start-Process -Wait -FilePath (Get-ChildItem -LiteralPath $Tools -Filter "Git-*-64-bit.exe" | Select-Object -First 1).FullName -ArgumentList "/VERYSILENT", "/NORESTART", "/NOCANCEL", "/SP-", "/CURRENTUSER"
-Start-Process -Wait -FilePath (Get-ChildItem -LiteralPath $Tools -Filter "VSCodeUserSetup-x64-*.exe" | Select-Object -First 1).FullName -ArgumentList "/VERYSILENT", "/NORESTART", "/MERGETASKS=!runcode,addtopath"
-Start-Process -Wait -FilePath "msiexec.exe" -ArgumentList "/i", "`"$((Get-ChildItem -LiteralPath $Tools -Filter "pandoc-*-windows-x86_64.msi" | Select-Object -First 1).FullName)`"", "/qn"
+   # 3. PowerShell 7 をディレクトリごと配置
+   tar -xf (Get-ChildItem -LiteralPath $Tools -Filter "PowerShell-*-win-x64.zip" | Select-Object -First 1).FullName -C "$HOME\.local\opt\pwsh"
 
-# 5. ユーザ環境変数 PATH に追加
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$HOME\.local\bin;$HOME\.local\opt\pwsh;$env:LOCALAPPDATA\Programs\Git\cmd;$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin;$env:LOCALAPPDATA\Pandoc", "User")
-```
+   # 4. Git、VSCode、Pandoc をユーザ権限でサイレントインストール
+   Start-Process -Wait -FilePath (Get-ChildItem -LiteralPath $Tools -Filter "Git-*-64-bit.exe" | Select-Object -First 1).FullName -ArgumentList "/VERYSILENT", "/NORESTART", "/NOCANCEL", "/SP-", "/CURRENTUSER"
+   Start-Process -Wait -FilePath (Get-ChildItem -LiteralPath $Tools -Filter "VSCodeUserSetup-x64-*.exe" | Select-Object -First 1).FullName -ArgumentList "/VERYSILENT", "/NORESTART", "/MERGETASKS=!runcode,addtopath"
+   Start-Process -Wait -FilePath "msiexec.exe" -ArgumentList "/i", "`"$((Get-ChildItem -LiteralPath $Tools -Filter "pandoc-*-windows-x86_64.msi" | Select-Object -First 1).FullName)`"", "/qn"
 
-ここまでに設定したPATHを反映するため、**PowerShellを開き直してから**次の手順へ進む。
+   # 5. ユーザ環境変数 PATH に追加
+   [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$HOME\.local\bin;$HOME\.local\opt\pwsh;$env:LOCALAPPDATA\Programs\Git\cmd;$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin;$env:LOCALAPPDATA\Pandoc", "User")
+   ```
 
-開き直したPowerShellで、インストールしたツールを確認する。
+2. ここまでに設定したPATHを反映するため、**PowerShellを開き直す**
+3. 開き直したPowerShellで、インストールしたツールを確認する
 
-```powershell
-# 3.でインストールした主なツールのバージョンを確認
-git --version
-code --version
-pandoc --version
-```
+   ```powershell
+   # 3.でインストールした主なツールのバージョンを確認
+   git --version
+   code --version
+   pandoc --version
+   ```
 
-各ツールのバージョンが表示されれば完了。「認識されません」と表示された場合は、次の手順へ進まない。
+   各ツールのバージョンが表示されれば完了。「認識されません」と表示された場合は、次の手順へ進まない。
 
 ## 4. Python/Node.jsをインストールする
 
-0-1でダウンロードした配布物から、Python/Node.jsをユーザ権限でインストールする。
+1. 0-1でダウンロードした配布物から、Python/Node.jsをユーザ権限でインストールする
 
-```powershell
-# 1. Python をユーザ権限でサイレントインストール（ユーザ環境変数 PATH にも追加される）
-Start-Process -Wait -FilePath (Get-ChildItem -LiteralPath "$HOME\offline-dist\tools" -Filter "python-3.14.*-amd64.exe" | Select-Object -First 1).FullName -ArgumentList "/quiet", "InstallAllUsers=0", "PrependPath=1", "Include_test=0"
-# 2. Node.js をユーザのプログラムフォルダへ展開
-New-Item -ItemType Directory -Path "$env:LOCALAPPDATA\Programs\nodejs" -Force | Out-Null
-tar -xf (Get-ChildItem -LiteralPath "$HOME\offline-dist\tools" -Filter "node-v*-win-x64.zip" | Select-Object -First 1).FullName -C "$env:LOCALAPPDATA\Programs\nodejs" --strip-components=1
-# 3. npm のグローバルインストール先をユーザフォルダに設定
-& "$env:LOCALAPPDATA\Programs\nodejs\npm.cmd" config set prefix "$env:APPDATA\npm"
-# 4. ユーザ環境変数 PATH に Node.js と npm のグローバルインストール先を追加
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Programs\nodejs;$env:APPDATA\npm", "User")
-```
+   ```powershell
+   # 1. Python をユーザ権限でサイレントインストール（ユーザ環境変数 PATH にも追加される）
+   Start-Process -Wait -FilePath (Get-ChildItem -LiteralPath "$HOME\offline-dist\tools" -Filter "python-3.14.*-amd64.exe" | Select-Object -First 1).FullName -ArgumentList "/quiet", "InstallAllUsers=0", "PrependPath=1", "Include_test=0"
+   # 2. Node.js をユーザのプログラムフォルダへ展開
+   New-Item -ItemType Directory -Path "$env:LOCALAPPDATA\Programs\nodejs" -Force | Out-Null
+   tar -xf (Get-ChildItem -LiteralPath "$HOME\offline-dist\tools" -Filter "node-v*-win-x64.zip" | Select-Object -First 1).FullName -C "$env:LOCALAPPDATA\Programs\nodejs" --strip-components=1
+   # 3. npm のグローバルインストール先をユーザフォルダに設定
+   & "$env:LOCALAPPDATA\Programs\nodejs\npm.cmd" config set prefix "$env:APPDATA\npm"
+   # 4. ユーザ環境変数 PATH に Node.js と npm のグローバルインストール先を追加
+   [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Programs\nodejs;$env:APPDATA\npm", "User")
+   ```
 
-PATHを反映するため、**PowerShellを開き直してから**次の手順へ進む。
-開き直したPowerShellで`python --version`と`node --version`を実行し、`Python 3.14.x`、`v24.x.x`が表示されれば完了。
+2. PATHを反映するため、**PowerShellを開き直す**
+3. 開き直したPowerShellで、Python/Node.jsを確認する
+
+   ```powershell
+   # Python と Node.js のバージョンを確認
+   python --version
+   node --version
+   ```
+
+   `Python 3.14.x`、`v24.x.x`が表示されれば完了。
 
 ## 5. npmパッケージをインストール
 
-```powershell
-# npmキャッシュから、一覧の npm パッケージをまとめてオフラインインストール
-npm install --global --offline --cache "$HOME\offline-dist\npm\npm-cache" (Get-Content "$HOME\offline-dist\npm\npm-packages.txt")
-# インストールした npm パッケージを確認
-npm ls --global --depth=0
-```
+1. npmキャッシュから、npmパッケージをまとめてオフラインインストールし、確認する
 
-`npm error`が表示されず、一覧に`npm-packages.txt`のパッケージがすべて表示されれば完了。
+   ```powershell
+   # npmキャッシュから、一覧の npm パッケージをまとめてオフラインインストール
+   npm install --global --offline --cache "$HOME\offline-dist\npm\npm-cache" (Get-Content "$HOME\offline-dist\npm\npm-packages.txt")
+   # インストールした npm パッケージを確認
+   npm ls --global --depth=0
+   ```
+
+   `npm error`が表示されず、一覧に`npm-packages.txt`のパッケージがすべて表示されれば完了。
 
 ## 6. pipパッケージをインストール
 
-```powershell
-# wheelから、一覧の pip パッケージをまとめてオフラインインストール
-python -m pip install --no-index --find-links "$HOME\offline-dist\pip\wheels" -r "$HOME\offline-dist\pip\pip-packages.txt"
-# インストールした pip パッケージを確認
-python -m pip show (Get-Content "$HOME\offline-dist\pip\pip-packages.txt")
-```
+1. wheelから、pipパッケージをまとめてオフラインインストールし、確認する
 
-各パッケージの`Name:`と`Version:`が表示されれば完了。`WARNING: Package(s) not found`が表示された場合は、次の手順へ進まない。
+   ```powershell
+   # wheelから、一覧の pip パッケージをまとめてオフラインインストール
+   python -m pip install --no-index --find-links "$HOME\offline-dist\pip\wheels" -r "$HOME\offline-dist\pip\pip-packages.txt"
+   # インストールした pip パッケージを確認
+   python -m pip show (Get-Content "$HOME\offline-dist\pip\pip-packages.txt")
+   ```
+
+   各パッケージの`Name:`と`Version:`が表示されれば完了。`WARNING: Package(s) not found`が表示された場合は、次の手順へ進まない。
 
 ## 7. VSCode 拡張機能をインストールする
 
 Remote - SSH、WSL、Dev Containersは、接続先へVS Code Serverを配置する際にインターネットへ接続する。
 閉域環境で使う場合は、接続先へVS Code Serverを別途配置する。
 
-```powershell
-# 1. 0-4で保存した順序で VSIX をインストール
-foreach ($FileName in Get-Content "$HOME\offline-dist\vsix\extensions.txt") {
-    code --install-extension "$HOME\offline-dist\vsix\$FileName" --force
-}
-# 2. インストール結果を確認
-code --list-extensions --show-versions
-```
+1. 0-4で保存した順序でVSIXをインストールし、インストール結果を確認する
+
+   ```powershell
+   # 1. 0-4で保存した順序で VSIX をインストール
+   foreach ($FileName in Get-Content "$HOME\offline-dist\vsix\extensions.txt") {
+       code --install-extension "$HOME\offline-dist\vsix\$FileName" --force
+   }
+   # 2. インストール結果を確認
+   code --list-extensions --show-versions
+   ```
 
 ## 8. VSCode の設定を追加する
 
-[SETUP.mdの8. VSCode の設定を追加する](SETUP.md#8-vscode-の設定を追加する)の設定を追加したうえで、閉域環境では以下も追加する。
-開き方と追記方法は開域版と同じである。開域版の設定と同じ`{ }`の中に追記し、`{ }`を2つ並べて貼り付けない。
+1. [SETUP.mdの8. VSCode の設定を追加する](SETUP.md#8-vscode-の設定を追加する)の設定を追加する
+2. 閉域環境では、同じ`settings.json`に以下も追加する
+   - 開き方と追記方法は開域版と同じである
+   - 開域版の設定と同じ`{ }`の中に追記し、`{ }`を2つ並べて貼り付けない
 
-```json
-{
-    // 閉域環境では更新確認が失敗するため、自動更新を無効化.
-    "update.mode": "none",
-    "extensions.autoUpdate": false,
-    "extensions.autoCheckUpdates": false
-}
-```
+   ```json
+   {
+       // 閉域環境では更新確認が失敗するため、自動更新を無効化.
+       "update.mode": "none",
+       "extensions.autoUpdate": false,
+       "extensions.autoCheckUpdates": false
+   }
+   ```
 
 ## 9. コーディングエージェントにローカルLLMを設定する
 
-[SETUP.mdの9. コーディングエージェントにローカルLLMを設定する](SETUP.md#9-コーディングエージェントにローカルllmを設定する)と同じ手順で設定する。
-`localhost`の代わりに閉域内のLLMサーバを使う場合は、URLのホスト名を置き換える。
-接続先は閉域内のLLMサーバだけとし、閉域外のサービスは設定しない。接続の確認方法も、開域版の[OpenAI互換LLMサーバとの接続を確認する](SETUP.md#-openai互換llmサーバとの接続を確認する)と同じである。
-設定後は、[SETUP.mdの設定を反映する](SETUP.md#-設定を反映する)に従って、PowerShellやVSCodeを起動し直す。
+接続先は閉域内のLLMサーバだけとし、閉域外のサービスは設定しない。
 
-Piで使う場合、Pi Agent Companionは開域版の代わりに以下でnpmキャッシュから導入する。プロジェクトごとに、プロジェクトのルートで実施する。
+1. [SETUP.mdの9. コーディングエージェントにローカルLLMを設定する](SETUP.md#9-コーディングエージェントにローカルllmを設定する)と同じ手順で設定する
+   - `localhost`の代わりに閉域内のLLMサーバを使う場合は、URLのホスト名を置き換える
+2. 開域版の[OpenAI互換LLMサーバとの接続を確認する](SETUP.md#-openai互換llmサーバとの接続を確認する)と同じ方法で、接続を確認する
+3. Piで使う場合、Pi Agent Companionは、プロジェクトのルートでnpmキャッシュから導入する。プロジェクトごとに実施する
 
-```powershell
-# 1. プロジェクトのルートへ移動
-Set-Location -LiteralPath '<project-root>'
-# 2. npmキャッシュから Pi Agent Companion のPiパッケージをプロジェクトへ導入
-$env:npm_config_offline = 'true'
-$env:npm_config_cache = "$HOME\offline-dist\npm\npm-cache"
-pi install npm:pi-vscode-sr -l
-Remove-Item Env:npm_config_offline, Env:npm_config_cache
-# 3. Piの作業用ファイルを .gitignore に追記
-Add-Content -LiteralPath .gitignore -Value '.pi/review-requests/', '.pi/review-results/', '.pi/tmp/', '.pi/.vscode-ready'
-# 4. プロジェクトに導入された Piパッケージを一覧表示
-pi list
-```
+   ```powershell
+   # 1. プロジェクトのルートへ移動
+   Set-Location -LiteralPath '<project-root>'
+   # 2. npmキャッシュから Pi Agent Companion のPiパッケージをプロジェクトへ導入
+   $env:npm_config_offline = 'true'
+   $env:npm_config_cache = "$HOME\offline-dist\npm\npm-cache"
+   pi install npm:pi-vscode-sr -l
+   Remove-Item Env:npm_config_offline, Env:npm_config_cache
+   # 3. Piの作業用ファイルを .gitignore に追記
+   Add-Content -LiteralPath .gitignore -Value '.pi/review-requests/', '.pi/review-results/', '.pi/tmp/', '.pi/.vscode-ready'
+   # 4. プロジェクトに導入された Piパッケージを一覧表示
+   pi list
+   ```
 
-一覧に`npm:pi-vscode-sr`が表示されれば完了。
+   一覧に`npm:pi-vscode-sr`が表示されれば完了。
+
+4. [SETUP.mdの設定を反映する](SETUP.md#-設定を反映する)に従って、PowerShellやVSCodeを起動し直す
 
 ## 10. 重複したPATHを除去
 
 ここまでの手順でユーザ環境変数PATHに重複して追加されたディレクトリを、順序を保ったまま除去する。
 
-```powershell
-# ユーザ環境変数 PATH の重複を除去
-[Environment]::SetEnvironmentVariable("Path", (([Environment]::GetEnvironmentVariable("Path", "User") -split ';' | Where-Object { $_ } | Select-Object -Unique) -join ';'), "User")
-```
+1. ユーザ環境変数PATHの重複を除去する
 
-PATHを反映するため、**PowerShellを開き直してから**次の手順へ進む。
+   ```powershell
+   # ユーザ環境変数 PATH の重複を除去
+   [Environment]::SetEnvironmentVariable("Path", (([Environment]::GetEnvironmentVariable("Path", "User") -split ';' | Where-Object { $_ } | Select-Object -Unique) -join ';'), "User")
+   ```
+
+2. PATHを反映するため、**PowerShellを開き直す**
 
 ## 11. 動作確認
 
-```powershell
-# インストールしたコマンドのバージョンを確認する
-git --version
-node --version
-npm --version
-python --version
-pwsh --version
-code --version
-uv --version
-jq --version
-pandoc --version
-rg --version
-opencode --version
-codex --version
-claude --version
-copilot --version
-pi --version
-git-cz --version
-pnpm --version
-tsc --version
-tsx --version
-vp --version
-npm ls --global --depth=0
-ruff --version
-pre-commit --version
-pytest --version
-codespell --version
-yamllint --version
-python -m pip show graphifyy
-code --list-extensions
-```
+1. インストールしたコマンドのバージョンを確認する
 
-すべてのコマンドでバージョンまたは一覧が表示され、「認識されません」やエラーが表示されなければ完了。
-`npm ls`と`code --list-extensions`の結果に、5.と7.でインストールしたパッケージと拡張機能がすべて含まれ、`pip show`でGraphify（`graphifyy`）の`Version:`が表示されることを確認する。
-バージョンの表示はインストールの確認であり、9.のLLMとの接続などの機能の確認ではない。
+   ```powershell
+   # インストールしたコマンドのバージョンを確認する
+   git --version
+   node --version
+   npm --version
+   python --version
+   pwsh --version
+   code --version
+   uv --version
+   jq --version
+   pandoc --version
+   rg --version
+   opencode --version
+   codex --version
+   claude --version
+   copilot --version
+   pi --version
+   git-cz --version
+   pnpm --version
+   tsc --version
+   tsx --version
+   vp --version
+   npm ls --global --depth=0
+   ruff --version
+   pre-commit --version
+   pytest --version
+   codespell --version
+   yamllint --version
+   python -m pip show graphifyy
+   code --list-extensions
+   ```
+
+   すべてのコマンドでバージョンまたは一覧が表示され、「認識されません」やエラーが表示されなければ完了。
+   `npm ls`と`code --list-extensions`の結果に、5.と7.でインストールしたパッケージと拡張機能がすべて含まれ、`pip show`でGraphify（`graphifyy`）の`Version:`が表示されることを確認する。
+   バージョンの表示はインストールの確認であり、9.のLLMとの接続などの機能の確認ではない。
 
 ## 12. 有用なAgent Skillsをインストール
 
 12.と13.は、プロジェクトのファイルを追加・更新する。既存のプロジェクトへの影響と注意事項は、[SETUP.mdの12.](SETUP.md#12-有用なagent-skillsをインストール)と[13.](SETUP.md#13-openspecをプロジェクトに導入)を参照する。
-プロジェクトのルートで実行する。skills CLIは5.でインストール済みである。
+skills CLIは5.でインストール済みである。
 
-```powershell
-# 1. プロジェクトのルートへ移動し、作業ディレクトリを設定
-Set-Location -LiteralPath '<project-root>'
-$Work = Join-Path $env:TEMP "offline-setup\skills"
+1. プロジェクトのルートで、資材のリポジトリからAgent SkillsとGraphifyを導入し、一覧で確認する
 
-# 2. 各リポジトリを展開し、ローカルパスからSkillを導入
-foreach ($Source in (Get-Content "$HOME\offline-dist\skills\skills.json" -Raw | ConvertFrom-Json)) {
-    $Dest = Join-Path $Work ($Source.Repo -replace '/', '__')
-    New-Item -ItemType Directory -Path $Dest -Force | Out-Null
-    tar -xf "$HOME\offline-dist\skills\$($Source.Repo -replace '/', '__').zip" -C $Dest --strip-components=1
-    skills add $Dest --agent universal --yes --skill @($Source.Skills)
-}
+   ```powershell
+   # 1. プロジェクトのルートへ移動し、作業ディレクトリを設定
+   Set-Location -LiteralPath '<project-root>'
+   $Work = Join-Path $env:TEMP "offline-setup\skills"
 
-# 3. 6.でインストールした Graphify をプロジェクトへ導入
-graphify agents install --project
+   # 2. 各リポジトリを展開し、ローカルパスからSkillを導入
+   foreach ($Source in (Get-Content "$HOME\offline-dist\skills\skills.json" -Raw | ConvertFrom-Json)) {
+       $Dest = Join-Path $Work ($Source.Repo -replace '/', '__')
+       New-Item -ItemType Directory -Path $Dest -Force | Out-Null
+       tar -xf "$HOME\offline-dist\skills\$($Source.Repo -replace '/', '__').zip" -C $Dest --strip-components=1
+       skills add $Dest --agent universal --yes --skill @($Source.Skills)
+   }
 
-# 4. プロジェクトに導入された Skills を一覧表示
-skills list
-```
+   # 3. 6.でインストールした Graphify をプロジェクトへ導入
+   graphify agents install --project
 
-`skills.json`に記載したSkill名がすべて一覧にあれば完了。確認方法と不一致の場合の対応は、[SETUP.mdの導入したSkillsを確認する](SETUP.md#-導入したskillsを確認する)を参照する。
+   # 4. プロジェクトに導入された Skills を一覧表示
+   skills list
+   ```
+
+   `skills.json`に記載したSkill名がすべて一覧にあれば完了。確認方法と不一致の場合の対応は、[SETUP.mdの導入したSkillsを確認する](SETUP.md#-導入したskillsを確認する)を参照する。
 
 ## 13. OpenSpecをプロジェクトに導入
 
-```powershell
-# 1. npmキャッシュから OpenSpec 1.17.0 をオフラインインストール
-npm install --global --offline --cache "$HOME\offline-dist\npm\npm-cache" "@fission-ai/openspec@1.17.0"
-openspec --version
+1. npmキャッシュからOpenSpec 1.17.0をインストールし、プロジェクトへ導入する
 
-# 2. OpenSpecをプロジェクトへ導入
-Set-Location -LiteralPath '<project-root>'
-openspec init --tools agents --force --profile custom --no-animation
-openspec config set telemetry.enabled false
-```
+   ```powershell
+   # 1. npmキャッシュから OpenSpec 1.17.0 をオフラインインストール
+   npm install --global --offline --cache "$HOME\offline-dist\npm\npm-cache" "@fission-ai/openspec@1.17.0"
+   openspec --version
 
-`openspec --version`で`1.17.0`が表示され、プロジェクトのルートに`openspec`ディレクトリが作成されていれば完了。
+   # 2. OpenSpecをプロジェクトへ導入
+   Set-Location -LiteralPath '<project-root>'
+   openspec init --tools agents --force --profile custom --no-animation
+   openspec config set telemetry.enabled false
+   ```
+
+   `openspec --version`で`1.17.0`が表示され、プロジェクトのルートに`openspec`ディレクトリが作成されていれば完了。
 
 ## 🩺 トラブルシューティング
 
