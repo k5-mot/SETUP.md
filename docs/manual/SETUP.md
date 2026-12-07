@@ -31,6 +31,7 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
   - [Codexで使う場合](#-codexで使う場合)
   - [Claude Codeで使う場合](#-claude-codeで使う場合)
   - [Zoo Codeで使う場合](#-zoo-codeで使う場合)
+  - [LLMサーバとの接続を確認する](#-llmサーバとの接続を確認する)
   - [設定を反映する](#-設定を反映する)
 - [10. 重複したPATHを除去](#10-重複したpathを除去)
 - [11. 動作確認](#11-動作確認)
@@ -468,6 +469,29 @@ vLLMはMessages APIにも対応しているため、同じサーバに接続で�
    - `Base URL`: `http://localhost:8000/v1`
    - `API Key`: `<api-key>`
    - `Model ID`: `<model-id>`
+
+### 🔌 LLMサーバとの接続を確認する
+
+LLMサーバに接続でき、モデルIDが正しいことを、モデルの一覧で確認する。
+
+```powershell
+# 1. APIキーを画面に表示せずに入力
+$ApiKey = [Net.NetworkCredential]::new('', (Read-Host "API key" -AsSecureString)).Password
+# 2. LLMサーバから利用可能なモデルIDの一覧を取得
+(Invoke-RestMethod -Uri "http://localhost:8000/v1/models" -Headers @{ Authorization = "Bearer $ApiKey" }).data.id
+# 3. 入力したAPIキーを消去
+Remove-Variable ApiKey
+```
+
+一覧に`<model-id>`に設定した値が表示されれば、接続とモデルIDは正しい。
+次に、設定したコーディングエージェントで「1+1の答えだけを返してください。ファイルの編集やコマンドの実行はしないでください。」のような簡単なプロンプトを送り、応答が返ることを確認する。
+
+| エラー | 主な原因 |
+| --- | --- |
+| `401 Unauthorized` | APIキーが誤っている |
+| `404 Not Found` | URLのパス（`/v1`の有無など）またはモデルIDが誤っている |
+| 接続が拒否された | LLMサーバが起動していない、またはホスト名・ポート番号が誤っている |
+| タイムアウトした | ネットワークやプロキシ、ファイアウォールで通信が遮断されている、またはLLMサーバの負荷が高い |
 
 ### 🔁 設定を反映する
 
