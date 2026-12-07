@@ -534,6 +534,8 @@ tar -xf $ZipFile.FullName -C "$HOME\offline-dist"
 
 SETUP.mdの2.でwingetを使ってインストールしているツールのうちmiseを除くツールとGitを、配布物からインストールする。
 Python/Node.jsは4.でインストールするため、miseは使用しない。
+いずれもユーザ単位でインストールするため、管理者権限は不要である。
+ユーザーアカウント制御（UAC）の確認画面が表示された場合は、手順に誤りがあるため許可せずに中止する。
 
 ```powershell
 # 1. 資材の場所と作業ディレクトリを設定し、インストール先ディレクトリを作成
@@ -552,10 +554,18 @@ Copy-Item -LiteralPath "$Tools\jq-windows-amd64.exe" -Destination "$HOME\.local\
 # 3. PowerShell 7 をディレクトリごと配置
 tar -xf (Get-ChildItem -LiteralPath $Tools -Filter "PowerShell-*-win-x64.zip" | Select-Object -First 1).FullName -C "$HOME\.local\opt\pwsh"
 
-# 4. Git、VSCode、Pandoc をユーザ権限でサイレントインストール
-Start-Process -Wait -FilePath (Get-ChildItem -LiteralPath $Tools -Filter "Git-*-64-bit.exe" | Select-Object -First 1).FullName -ArgumentList "/VERYSILENT", "/NORESTART", "/NOCANCEL", "/SP-", "/CURRENTUSER"
-Start-Process -Wait -FilePath (Get-ChildItem -LiteralPath $Tools -Filter "VSCodeUserSetup-x64-*.exe" | Select-Object -First 1).FullName -ArgumentList "/VERYSILENT", "/NORESTART", "/MERGETASKS=!runcode,addtopath"
-Start-Process -Wait -FilePath "msiexec.exe" -ArgumentList "/i", "`"$((Get-ChildItem -LiteralPath $Tools -Filter "pandoc-*-windows-x86_64.msi" | Select-Object -First 1).FullName)`"", "/qn"
+# 4. Git、VSCode、Pandoc をユーザ権限でサイレントインストールし、終了コードで失敗を検知（3010 は再起動が必要な正常終了）
+foreach ($Installer in @(
+    @{ Name = 'Git'; FilePath = (Get-ChildItem -LiteralPath $Tools -Filter "Git-*-64-bit.exe" | Select-Object -First 1).FullName; ArgumentList = "/VERYSILENT", "/NORESTART", "/NOCANCEL", "/SP-", "/CURRENTUSER" }
+    @{ Name = 'VSCode'; FilePath = (Get-ChildItem -LiteralPath $Tools -Filter "VSCodeUserSetup-x64-*.exe" | Select-Object -First 1).FullName; ArgumentList = "/VERYSILENT", "/NORESTART", "/MERGETASKS=!runcode,addtopath" }
+    @{ Name = 'Pandoc'; FilePath = "msiexec.exe"; ArgumentList = "/i", "`"$((Get-ChildItem -LiteralPath $Tools -Filter "pandoc-*-windows-x86_64.msi" | Select-Object -First 1).FullName)`"", "/qn", "/norestart" }
+)) {
+    $Process = Start-Process -Wait -PassThru -FilePath $Installer.FilePath -ArgumentList $Installer.ArgumentList
+    if ($Process.ExitCode -notin 0, 3010) {
+        throw "Failed to install $($Installer.Name) (exit code: $($Process.ExitCode))"
+    }
+    Write-Host "Installed: $($Installer.Name)"
+}
 
 # 5. ユーザ環境変数 PATH に追加
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$HOME\.local\bin;$HOME\.local\opt\pwsh;$env:LOCALAPPDATA\Programs\Git\cmd;$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin;$env:LOCALAPPDATA\Pandoc", "User")
@@ -569,7 +579,10 @@ Start-Process -Wait -FilePath "msiexec.exe" -ArgumentList "/i", "`"$((Get-ChildI
 
 ```powershell
 # 1. Python をユーザ権限でサイレントインストール（ユーザ環境変数 PATH にも追加される）
-Start-Process -Wait -FilePath (Get-ChildItem -LiteralPath "$HOME\offline-dist\tools" -Filter "python-3.14.*-amd64.exe" | Select-Object -First 1).FullName -ArgumentList "/quiet", "InstallAllUsers=0", "PrependPath=1", "Include_test=0"
+$Process = Start-Process -Wait -PassThru -FilePath (Get-ChildItem -LiteralPath "$HOME\offline-dist\tools" -Filter "python-3.14.*-amd64.exe" | Select-Object -First 1).FullName -ArgumentList "/quiet", "InstallAllUsers=0", "PrependPath=1", "Include_test=0"
+if ($Process.ExitCode -notin 0, 3010) {
+    throw "Failed to install Python (exit code: $($Process.ExitCode))"
+}
 # 2. Node.js をユーザのプログラムフォルダへ展開
 New-Item -ItemType Directory -Path "$env:LOCALAPPDATA\Programs\nodejs" -Force | Out-Null
 tar -xf (Get-ChildItem -LiteralPath "$HOME\offline-dist\tools" -Filter "node-v*-win-x64.zip" | Select-Object -First 1).FullName -C "$env:LOCALAPPDATA\Programs\nodejs" --strip-components=1
