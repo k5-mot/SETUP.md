@@ -184,14 +184,21 @@ def _list_level(indent: int) -> int:
 
 
 def _convert_body(lines: list[str]) -> str:
-    out: list[str] = []
+    # 見出しと段落は子要素を持てるよう [本文, スタイル, 子要素] で、表やコードはXMLで持つ。
+    out: list[tuple[str, int, list[str]] | str] = []
     # 入れ子のリストを [階層, 本文, 子要素, 箇条書きか] の形で積む。
     stack: list[tuple[int, list[str], list[str], bool]] = []
 
     def pop_list() -> None:
         _, text, children, bullet = stack.pop()
         xml = _oe(text[0], children="".join(children), bullet=bullet)
-        (stack[-1][2] if stack else out).append(xml)
+        if stack:
+            stack[-1][2].append(xml)
+        elif out and isinstance(out[-1], tuple):
+            # OneNoteは行頭記号を本文の開始位置より左に置くため、直前の見出しや段落の子要素にして開始位置をそろえる。
+            out[-1][2].append(xml)
+        else:
+            out.append(xml)
 
     def flush_list() -> None:
         while stack:
@@ -222,7 +229,7 @@ def _convert_body(lines: list[str]) -> str:
         if heading:
             flush_list()
             style = STYLE_H1 if heading.group(1) == "##" else STYLE_H2
-            out.append(_oe(_inline(heading.group(2)), style=style))
+            out.append((_inline(heading.group(2)), style, []))
             i += 1
             continue
         item = re.match(r"^(\s*)([-*]|\d+\.)\s+(.*)$", line)
@@ -242,12 +249,14 @@ def _convert_body(lines: list[str]) -> str:
             continue
         flush_list()
         if line.strip() and not line.startswith("<!--"):
-            out.append(
-                _oe(_inline(line.lstrip("> ") if line.startswith(">") else line))
-            )
+            text = line.lstrip("> ") if line.startswith(">") else line
+            out.append((_inline(text), STYLE_P, []))
         i += 1
     flush_list()
-    return "".join(out)
+    return "".join(
+        item if isinstance(item, str) else _oe(item[0], item[1], "".join(item[2]))
+        for item in out
+    )
 
 
 def _sections(markdown: str) -> tuple[str, list[str]]:
