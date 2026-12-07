@@ -29,6 +29,7 @@ the section.
 | Paragraph and `>` quote | Paragraph. The `>` marker is removed |
 | `-`, `*` and `1.` lists | Bullets for `-` and `*`. Numbered items keep the number as text |
 | Top-level list | Nested one level under the preceding heading or paragraph, so the bullet does not stick out to the left of the heading |
+| Code block or paragraph indented under a list item | Child of the list item. A blank line inside a list does not end the list |
 | Table | OneNote table with borders. The header row is bold on `#DEEAF6` |
 | Fenced code block | One-cell table on `#F2F2F2` in the code style |
 | Fenced `mermaid` block | Numbered list titled `作業の流れ`. Nodes are listed in order of appearance, prefixed with the `subgraph` label |

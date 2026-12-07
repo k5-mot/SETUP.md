@@ -224,19 +224,55 @@ def _convert_body(lines: list[str]) -> str:
         while stack:
             pop_list()
 
+    def close_deeper(indent: int) -> bool:
+        # 字下げしたブロックを入れる箇条書きだけを残し、それより深い箇条書きを閉じる。
+        level = _list_level(indent)
+        while stack and stack[-1][0] >= level:
+            pop_list()
+        return bool(stack)
+
     i = 0
+    previous_blank = False
     while i < len(lines):
         line = lines[i]
-        if line.startswith("```"):
-            flush_list()
+        fence = re.match(r"^(\s*)```(.*)$", line)
+        if fence:
+            indent = len(fence.group(1))
             end = i + 1
-            while not lines[end].startswith("```"):
+            while not lines[end].lstrip().startswith("```"):
                 end += 1
-            body = lines[i + 1 : end]
-            is_mermaid = line[3:].strip() == "mermaid"
-            out.append(_mermaid_flow(body) if is_mermaid else _code_block(body))
+            # 箇条書きの中のコードブロックは、箇条書きの字下げを除いてから変換する。
+            body = [
+                text[indent:] if not text[:indent].strip() else text.lstrip()
+                for text in lines[i + 1 : end]
+            ]
+            is_mermaid = fence.group(2).strip() == "mermaid"
+            xml = _mermaid_flow(body) if is_mermaid else _code_block(body)
+            if indent and close_deeper(indent):
+                stack[-1][2].append(xml)
+            else:
+                flush_list()
+                out.append(xml)
             i = end + 1
+            previous_blank = False
             continue
+        if not line.strip():
+            # 空行で箇条書きを閉じず、後続の行が字下げされているかで判断する。
+            previous_blank = True
+            i += 1
+            continue
+        # 空行の後の字下げした段落は、箇条書きの子要素の段落にする。
+        if (
+            stack
+            and line.startswith("   ")
+            and previous_blank
+            and close_deeper(len(line) - len(line.lstrip()))
+        ):
+            stack[-1][2].append(_oe(_inline(line.strip())))
+            i += 1
+            previous_blank = False
+            continue
+        previous_blank = False
         alert = re.match(r"^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$", line)
         if alert:
             flush_list()
@@ -296,7 +332,7 @@ def _sections(markdown: str) -> tuple[str, list[str]]:
     in_fence = False
     skipping = False
     for line in markdown.splitlines():
-        if line.startswith("```"):
+        if line.lstrip().startswith("```"):
             in_fence = not in_fence
         if not in_fence and line.startswith("# "):
             title = line[2:].strip()
