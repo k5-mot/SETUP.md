@@ -30,6 +30,7 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
   - [Codexで使う場合](#-codexで使う場合)
   - [Claude Codeで使う場合](#-claude-codeで使う場合)
   - [Zoo Codeで使う場合](#-zoo-codeで使う場合)
+  - [Piで使う場合](#-piで使う場合)
   - [OpenAI互換LLMサーバとの接続を確認する](#-openai互換llmサーバとの接続を確認する)
   - [設定を反映する](#-設定を反映する)
 - [10. 重複したPATHを除去](#10-重複したpathを除去)
@@ -491,6 +492,47 @@ vLLMはMessages APIにも対応しているため、同じサーバに接続で�
    - `API Key`: `<api-key>`
    - `Model ID`: `<model-id>`
 
+### 🤍 Piで使う場合
+
+Piは、OpenAI互換API（`/v1/chat/completions`）で接続する。
+まず、PiがAPIキーを参照するユーザ環境変数を設定する（Codexと同じ環境変数を使う）。
+
+```powershell
+# Pi が参照するAPIキーをユーザ環境変数に設定
+[Environment]::SetEnvironmentVariable("LITELLM_MASTER_API_KEY", "<api-key>", "User")
+```
+
+次に、`%USERPROFILE%\.pi\agent\models.json`をVSCodeで開く。ファイルがない場合は空のファイルを作成する。
+
+```powershell
+# models.json がなければ空のファイルを作成し、VSCode で開く
+New-Item -ItemType Directory -Path "$HOME\.pi\agent" -Force | Out-Null
+if (-not (Test-Path -LiteralPath "$HOME\.pi\agent\models.json")) { New-Item -ItemType File -Path "$HOME\.pi\agent\models.json" | Out-Null }
+code "$HOME\.pi\agent\models.json"
+```
+
+開いた`models.json`が空の場合は以下を貼り付け、`Ctrl+S`で保存する。
+すでに`"providers"`がある場合は、その`{ }`の中に`"local"`のブロックだけを追記する。
+`"apiKey"`の`$LITELLM_MASTER_API_KEY`は、上で設定した環境変数を読み込む指定であり、実際のAPIキーに置き換えない。
+
+```json
+{
+    "providers": {
+        "local": {
+            "baseUrl": "http://localhost:8000/v1",
+            "api": "openai-completions",
+            "apiKey": "$LITELLM_MASTER_API_KEY",
+            "models": [
+                { "id": "<model-id>" }
+            ]
+        }
+    }
+}
+```
+
+設定後は、[設定を反映する](#-設定を反映する)に従ってPowerShellを開き直してから`pi`を起動する。
+`/model`で`<model-id>`を選び、`Ctrl+S`で新しいセッションの既定のモデルとして保存する。
+
 ### 🔌 OpenAI互換LLMサーバとの接続を確認する
 
 LLMサーバに接続でき、モデルIDが正しいことを、モデルの一覧で確認する。
@@ -517,7 +559,7 @@ Remove-Variable ApiKey
 ### 🔁 設定を反映する
 
 9.で設定したユーザ環境変数は、設定後に起動したプログラムにだけ反映される。
-起動中の`codex`や`claude`を終了し、PowerShellを開き直してから起動する。
+起動中の`codex`や`claude`、`pi`を終了し、PowerShellを開き直してから起動する。
 VSCodeの統合ターミナルや拡張機能は、VSCode起動時の環境変数を引き継ぐため、VSCodeのウィンドウをすべて閉じてから起動し直す。
 
 ## 10. 重複したPATHを除去
@@ -680,7 +722,7 @@ openspec config set telemetry.enabled false
 | npmパッケージのインストールが失敗する | ネットワークやプロキシの問題、Node.jsのバージョン違い | `node --version`が`v24.x.x`であることを確認し、エラーメッセージの`npm error`の行を確認する |
 | pipパッケージのインストールが失敗する | ネットワークやプロキシの問題、Pythonのバージョン違い | `python --version`が`Python 3.14.x`であることを確認し、エラーメッセージを確認する |
 | VSCode拡張機能のインストールが失敗する | `code`が認識されていない、またはネットワークの問題 | `code --version`を確認し、7.を再実行する |
-| `settings.json`や`config.toml`で構文エラーになる | `,`や括弧、引用符の過不足、同じキーの重複 | VSCodeで開き、赤い波線の箇所を修正する |
+| `settings.json`や`config.toml`、`models.json`で構文エラーになる | `,`や括弧、引用符の過不足、同じキーの重複 | VSCodeで開き、赤い波線の箇所を修正する |
 | LLMサーバに接続できない | URL、APIキー、モデルIDの誤り、またはサーバの停止 | [OpenAI互換LLMサーバとの接続を確認する](#-openai互換llmサーバとの接続を確認する)の表を参照する |
 | Skillsが想定より多くインストールされる | `--skill`を付けずに`--yes`で実行した | `--skill`を付けたコマンドで実行したか確認する。不要なSkillsは`npx skills@latest remove <Skill名>`で削除する |
 
@@ -698,6 +740,7 @@ openspec config set telemetry.enabled false
 - [Connect Claude Code to an LLM gateway - Claude Code](https://code.claude.com/docs/en/llm-gateway-connect)
 - [Zoo Code Docs | Zoo Code Documentation](https://docs.zoocode.dev/)
 - [Pi](https://pi.dev/)
+- [Models - Pi](https://docs.pi.dev/latest/models)
 - [Fission-AI/OpenSpec: Spec-driven development (SDD) for AI coding assistants.](https://github.com/Fission-AI/OpenSpec)
 - [mattpocock/skills: Skills for Real Engineers. Straight from my .agents directory.](https://github.com/mattpocock/skills)
 - [Graphify-Labs/graphify: Turn any codebase, with its docs, SQL schemas, configs, and PDFs, into a queryable knowledge graph. A /graphify skill for Claude Code, Cursor, Codex, and Gemini CLI: local deterministic AST parsing, every edge explained, no vector store.](https://github.com/Graphify-Labs/graphify)
