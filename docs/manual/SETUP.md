@@ -328,6 +328,8 @@ foreach ($ExtensionId in $ExtensionIds) {
 ## 9. コーディングエージェントにローカルLLMを設定する
 
 OpenAI互換APIを提供するローカルLLMサーバ（vLLMなど）に接続する。
+以下の節のうち、利用するコーディングエージェントの節だけを実施すればよい。
+LLMサーバの構築は本書の対象外である。
 
 - URL: `http://localhost:8000/v1`
 - APIキー: `<api-key>`
@@ -365,7 +367,20 @@ Codexは、OpenAI互換APIのうちResponses API（`/v1/responses`）で接続�
 [Environment]::SetEnvironmentVariable("LITELLM_MASTER_API_KEY", "<api-key>", "User")
 ```
 
-次に、`%USERPROFILE%\.codex\config.toml`に以下を追加する。
+次に、`%USERPROFILE%\.codex\config.toml`をVSCodeで開く。ファイルがない場合は空のファイルを作成する。
+
+```powershell
+# config.toml がなければ空のファイルを作成し、VSCode で開く
+New-Item -ItemType Directory -Path "$HOME\.codex" -Force | Out-Null
+if (-not (Test-Path -LiteralPath "$HOME\.codex\config.toml")) { New-Item -ItemType File -Path "$HOME\.codex\config.toml" | Out-Null }
+code "$HOME\.codex\config.toml"
+```
+
+開いた`config.toml`に以下を追加し、`Ctrl+S`で保存する。
+
+- 既存の設定は消さずに追記する
+- `model`と`model_provider`は、ファイル内の最初の`[...]`の行より前に書く。すでにある場合は、その行の値を書き換える
+- `[model_providers.local]`がすでにある場合は、そのブロックを下記の内容に書き換える
 
 ```toml
 # 1. ローカルLLMをデフォルトのモデルプロバイダーにする
@@ -392,9 +407,11 @@ vLLMはMessages APIにも対応しているため、同じサーバに接続で�
 [Environment]::SetEnvironmentVariable("ANTHROPIC_MODEL", "<model-id>", "User")
 ```
 
+設定後は、[設定を反映する](#-設定を反映する)に従って`claude`やVSCodeを起動し直す。
+
 ### 💜 Zoo Codeで使う場合
 
-1. `Settings`(⚙️)を開く
+1. VSCodeの左側のアクティビティバーからZoo Codeを開き、`Settings`(⚙️)を開く
 2. `Providers` タブを開く
 3. 以下を入力する
    - `API Provider`: `OpenAI Compatible`
