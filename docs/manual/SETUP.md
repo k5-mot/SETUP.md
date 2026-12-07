@@ -31,7 +31,7 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
   - [Codexで使う場合](#-codexで使う場合)
   - [Claude Codeで使う場合](#-claude-codeで使う場合)
   - [Zoo Codeで使う場合](#-zoo-codeで使う場合)
-  - [LLMサーバとの接続を確認する](#-llmサーバとの接続を確認する)
+  - [OpenAI互換LLMサーバとの接続を確認する](#-openai互換llmサーバとの接続を確認する)
   - [設定を反映する](#-設定を反映する)
 - [10. 重複したPATHを除去](#10-重複したpathを除去)
 - [11. 動作確認](#11-動作確認)
@@ -471,7 +471,7 @@ vLLMはMessages APIにも対応しているため、同じサーバに接続で�
    - `API Key`: `<api-key>`
    - `Model ID`: `<model-id>`
 
-### 🔌 LLMサーバとの接続を確認する
+### 🔌 OpenAI互換LLMサーバとの接続を確認する
 
 LLMサーバに接続でき、モデルIDが正しいことを、モデルの一覧で確認する。
 
@@ -639,7 +639,7 @@ skills CLIは、指定したSkill名の一部がリポジトリに存在しな�
 | pipパッケージのインストールが失敗する | ネットワークやプロキシの問題、Pythonのバージョン違い | `python --version`が`Python 3.14.x`であることを確認し、エラーメッセージを確認する |
 | VSCode拡張機能のインストールが失敗する | `code`が認識されていない、またはネットワークの問題 | `code --version`を確認し、7.を再実行する |
 | `settings.json`や`config.toml`で構文エラーになる | `,`や括弧、引用符の過不足、同じキーの重複 | VSCodeで開き、赤い波線の箇所を修正する |
-| LLMサーバに接続できない | URL、APIキー、モデルIDの誤り、またはサーバの停止 | [LLMサーバとの接続を確認する](#-llmサーバとの接続を確認する)の表を参照する |
+| LLMサーバに接続できない | URL、APIキー、モデルIDの誤り、またはサーバの停止 | [OpenAI互換LLMサーバとの接続を確認する](#-openai互換llmサーバとの接続を確認する)の表を参照する |
 | Skillsが想定より多くインストールされる | `--skill`を付けずに`--yes`で実行した | `--skill`を付けたコマンドで実行したか確認する。不要なSkillsは`npx skills@latest remove <Skill名>`で削除する |
 
 ## 🔖 参考文献
