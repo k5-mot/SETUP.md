@@ -34,6 +34,7 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
   - [Graphify](#-graphify)
   - [agent-browser](#-agent-browser)
   - [プログラミング系スキル](#-プログラミング系スキル)
+  - [導入したSkillsを確認する](#-導入したskillsを確認する)
 - [🔖 参考文献](#-参考文献)
 
 ## ✅ 前提条件
@@ -216,6 +217,18 @@ curl.exe -fsSL -o "$env:TEMP\crane.tar.gz" https://github.com/google/go-containe
 1.から3.で設定したユーザ環境変数（テレメトリー無効化、PATH）は、設定後に起動したPowerShellにだけ反映される。
 4.で`mise`を認識させるため、**PowerShellを開き直してから**次の手順へ進む。
 
+開き直したPowerShellで、2.と3.でインストールしたツールを確認する。
+
+```powershell
+# 2.と3.でインストールした主なツールのバージョンを確認
+git --version
+mise --version
+crane version
+```
+
+`git version 2.x.x`、`2026.x.x ...`、`0.x.x`のようにバージョンが表示されれば完了。
+「認識されません」と表示された場合は、次の手順へ進まない。
+
 ## 4. miseで、Python/Node.jsをインストールする
 
 ```powershell
@@ -231,6 +244,16 @@ mise reshim
 
 miseのshimsのPATHを反映するため、**PowerShellを開き直してから**次の手順へ進む。
 
+開き直したPowerShellで、Python/Node.jsを確認する。
+
+```powershell
+# Python と Node.js のバージョンを確認
+python --version
+node --version
+```
+
+`Python 3.14.x`、`v24.x.x`が表示されれば完了。エラーが表示された場合は、次の手順へ進まない。
+
 ## 5. npmパッケージをインストール
 
 ```powershell
@@ -238,7 +261,11 @@ miseのshimsのPATHを反映するため、**PowerShellを開き直してから*
 npm install --global @opencode/cli @openai/codex @anthropic-ai/claude-code @github/copilot git-cz markdownlint-cli2 pnpm typescript tsx vite-plus
 # 2. インストールしたコマンドを mise の shims に反映
 mise reshim
+# 3. インストールした npm パッケージを確認
+npm ls --global --depth=0
 ```
+
+`npm error`が表示されず、一覧にインストールしたパッケージがすべて表示されれば完了。
 
 ## 6. pipパッケージをインストール
 
@@ -247,7 +274,11 @@ mise reshim
 python -m pip install ruff pre-commit pytest codespell yamllint graphifyy
 # 2. インストールしたコマンドを mise の shims に反映
 mise reshim
+# 3. インストールした pip パッケージを確認
+python -m pip show ruff pre-commit pytest codespell yamllint graphifyy
 ```
+
+各パッケージの`Name:`と`Version:`が表示されれば完了。`WARNING: Package(s) not found`が表示された場合は、次の手順へ進まない。
 
 ## 7. VSCode 拡張機能をインストールする
 
@@ -278,7 +309,12 @@ $ExtensionIds = @(
 foreach ($ExtensionId in $ExtensionIds) {
     code --install-extension $ExtensionId --force
 }
+
+# 3. インストール結果を確認
+code --list-extensions --show-versions
 ```
+
+一覧に、列挙した拡張機能がすべて`<拡張機能ID>@<バージョン>`の形式で表示されれば完了。
 
 ## 8. VSCode の設定を追加する
 
@@ -489,6 +525,8 @@ openspec init --tools agents --force --profile custom --no-animation
 openspec config set telemetry.enabled false
 ```
 
+`openspec --version`で`1.17.0`が表示され、プロジェクトのルートに`openspec`ディレクトリが作成されていれば完了。
+
 ## 13. 有用なAgent Skillsをインストール
 
 skills CLIは、指定したSkillsを`.agents\skills`へ追加する。導入済みの他のSkillsは削除しないが、同じ名前のSkillは上書きする。
@@ -529,6 +567,15 @@ npx skills@latest add github/awesome-copilot --agent universal --yes --skill jav
 # 4. Ponytail; Tight coding
 npx skills@latest add DietrichGebert/ponytail --agent universal --yes --skill ponytail ponytail-review ponytail-audit
 ```
+
+### ✅ 導入したSkillsを確認する
+
+```powershell
+# プロジェクトに導入された Skills を一覧表示
+npx skills@latest list
+```
+
+一覧に、導入したSkillsが表示されれば完了。
 
 ## 🔖 参考文献
 

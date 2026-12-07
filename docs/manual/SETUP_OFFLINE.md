@@ -501,6 +501,8 @@ Remove-Item -LiteralPath $Dist, $Work -Recurse -Force -ErrorAction SilentlyConti
 Get-Item -LiteralPath $ZipFile | Select-Object FullName, @{ Name = "SizeMB"; Expression = { [math]::Round($_.Length / 1MB) } }
 ```
 
+`FullName`にzipのパスが、`SizeMB`にサイズが表示されれば完了。
+
 `$HOME\offline-dist-<日付>.zip`を、組織の持ち込み規程（ウイルススキャンなど）に従って外部媒体へコピーし、閉域側PCへ搬入する。
 
 ## 1. テレメトリーを無効化する
@@ -534,7 +536,11 @@ $ZipFile = Get-ChildItem -LiteralPath $HOME -Filter "offline-dist-*.zip" | Sort-
 Remove-Item -LiteralPath "$HOME\offline-dist" -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Path "$HOME\offline-dist" -Force | Out-Null
 tar -xf $ZipFile.FullName -C "$HOME\offline-dist"
+# 展開されたディレクトリを確認
+Get-ChildItem -LiteralPath "$HOME\offline-dist" -Name
 ```
+
+`npm`、`pip`、`skills`、`tools`、`vsix`の5つが表示されれば完了。
 
 ## 3. 開発ツールをインストールする
 
@@ -569,6 +575,17 @@ Start-Process -Wait -FilePath "msiexec.exe" -ArgumentList "/i", "`"$((Get-ChildI
 
 ここまでに設定したPATHを反映するため、**PowerShellを開き直してから**次の手順へ進む。
 
+開き直したPowerShellで、インストールしたツールを確認する。
+
+```powershell
+# 3.でインストールした主なツールのバージョンを確認
+git --version
+code --version
+pandoc --version
+```
+
+各ツールのバージョンが表示されれば完了。「認識されません」と表示された場合は、次の手順へ進まない。
+
 ## 4. Python/Node.jsをインストールする
 
 0-1でダウンロードした配布物から、Python/Node.jsをユーザ権限でインストールする。
@@ -586,20 +603,29 @@ tar -xf (Get-ChildItem -LiteralPath "$HOME\offline-dist\tools" -Filter "node-v*-
 ```
 
 PATHを反映するため、**PowerShellを開き直してから**次の手順へ進む。
+開き直したPowerShellで`python --version`と`node --version`を実行し、`Python 3.14.x`、`v24.x.x`が表示されれば完了。
 
 ## 5. npmパッケージをインストール
 
 ```powershell
 # npmキャッシュから、一覧の npm パッケージをまとめてオフラインインストール
 npm install --global --offline --cache "$HOME\offline-dist\npm\npm-cache" (Get-Content "$HOME\offline-dist\npm\npm-packages.txt")
+# インストールした npm パッケージを確認
+npm ls --global --depth=0
 ```
+
+`npm error`が表示されず、一覧に`npm-packages.txt`のパッケージがすべて表示されれば完了。
 
 ## 6. pipパッケージをインストール
 
 ```powershell
 # wheelから、一覧の pip パッケージをまとめてオフラインインストール
 python -m pip install --no-index --find-links "$HOME\offline-dist\pip\wheels" -r "$HOME\offline-dist\pip\pip-packages.txt"
+# インストールした pip パッケージを確認
+python -m pip show (Get-Content "$HOME\offline-dist\pip\pip-packages.txt")
 ```
+
+各パッケージの`Name:`と`Version:`が表示されれば完了。`WARNING: Package(s) not found`が表示された場合は、次の手順へ進まない。
 
 ## 7. VSCode 拡張機能をインストールする
 
@@ -692,6 +718,8 @@ openspec init --tools agents --force --profile custom --no-animation
 openspec config set telemetry.enabled false
 ```
 
+`openspec --version`で`1.17.0`が表示され、プロジェクトのルートに`openspec`ディレクトリが作成されていれば完了。
+
 ## 13. 有用なAgent Skillsをインストール
 
 プロジェクトのルートで実行する。skills CLIは5.でインストール済みである。
@@ -711,7 +739,12 @@ foreach ($Source in (Get-Content "$HOME\offline-dist\skills\skills.json" -Raw | 
 
 # 3. 6.でインストールした Graphify をプロジェクトへ導入
 graphify agents install --project
+
+# 4. プロジェクトに導入された Skills を一覧表示
+skills list
 ```
+
+一覧に、`skills.json`に記載したSkillsが表示されれば完了。
 
 ## 🔖 参考文献
 
