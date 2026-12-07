@@ -8,7 +8,7 @@
 Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディングエージェント、OpenSpecなどの開発環境を構築する手順書である。
 開域側のWindows PCで資材をダウンロードしてzipにまとめ、外部媒体などで閉域側のWindows PCへ搬入してからインストールする。
 
-資材は以下の構成のzip（`offline-dist-<日付>.zip`）にまとめる。
+資材は以下の構成のzip（`offline-dist-<日付>.zip`。`<日付>`はzipの作成日で、例えば`offline-dist-20261208.zip`）にまとめる。
 
 ```text
 offline-dist/

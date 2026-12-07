@@ -333,6 +333,17 @@ OpenAI互換APIを提供するローカルLLMサーバ（vLLMなど）に接続�
 - APIキー: `<api-key>`
 - モデルID: `<model-id>`
 
+以下のプレースホルダーは、`< >`を含めて実際の値に置き換えてから実行する。そのまま実行しない。
+APIキー、モデルID、URLは、LLMサーバの管理者または管理ドキュメントで確認する。
+
+| プレースホルダー | 意味 | 置換例 |
+| --- | --- | --- |
+| `<api-key>` | LLMサーバから発行されたAPIキー | `sk-xxxxxxxx` |
+| `<model-id>` | LLMサーバで利用可能なモデルID | `Qwen/Qwen3-Coder-30B-A3B-Instruct` |
+| `localhost` | 自分のPCを指すホスト名。別のサーバのLLMを使う場合は、そのホスト名に置き換える | `llm.example.local` |
+
+実際のAPIキーは、本書やGitリポジトリ、チャットなどに記載しない。
+
 ### 💙 GitHub Copilotで使う場合
 
 `Ctrl+Shift+P`から`Chat: Manage Language Models`を開く
@@ -446,6 +457,7 @@ yamllint --version
 12.と13.は、プロジェクトのファイルを追加・更新する。
 既存のプロジェクトで実行する場合は、事前に変更をコミットしておき、実行後に`git status`で変更内容を確認する。
 
+- `<project-root>`は、対象プロジェクトのルートディレクトリ（`.git`があるディレクトリ）に置き換える。例: `Set-Location -LiteralPath 'C:\work\my-project'`
 - `openspec init`の`--force`は、旧形式のOpenSpec管理ファイルを確認なしで整理するオプションである。OpenSpecが生成したファイル以外は削除しないが、OpenSpecが生成したファイルは再生成される。
 
 ```powershell
