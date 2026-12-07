@@ -132,6 +132,8 @@ tar --version
   - [Codex](https://github.com/openai/codex)（`@openai/codex`）
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overview)（`@anthropic-ai/claude-code`）
   - [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli)（`@github/copilot`）
+  - [Pi](https://pi.dev/)（`@earendil-works/pi-coding-agent`）
+  - [Pi Durable](https://github.com/earendil-works/pi)（`@earendil-works/pi-durable`）：Piの会話やタスクを永続化するライブラリ（Experimental）
   - [`git-cz`](https://github.com/streamich/git-cz)
   - [`markdownlint-cli2`](https://github.com/DavidAnson/markdownlint-cli2)
   - [`pnpm`](https://pnpm.io/)
@@ -382,6 +384,8 @@ $NpmPackages = @(
     '@openai/codex'
     '@anthropic-ai/claude-code'
     '@github/copilot'
+    '@earendil-works/pi-coding-agent'
+    '@earendil-works/pi-durable'
     'git-cz'
     'markdownlint-cli2'
     'pnpm'
@@ -726,6 +730,7 @@ opencode --version
 codex --version
 claude --version
 copilot --version
+pi --version
 git-cz --version
 pnpm --version
 tsc --version
@@ -825,6 +830,7 @@ openspec config set telemetry.enabled false
 - [openai/codex](https://github.com/openai/codex)
 - [GitHub Copilot CLI - GitHub Docs](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli)
 - [opencode](https://opencode.ai/docs/)
+- [Pi](https://pi.dev/)
 - [git-cz](https://github.com/streamich/git-cz)
 - [Vite+](https://viteplus.dev/guide)
 - [pnpm](https://pnpm.io/)

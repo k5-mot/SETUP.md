@@ -97,6 +97,8 @@ winget --version
   - [Codex](https://github.com/openai/codex)（`@openai/codex`）
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overview)（`@anthropic-ai/claude-code`）
   - [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli)（`@github/copilot`）
+  - [Pi](https://pi.dev/)（`@earendil-works/pi-coding-agent`）
+  - [Pi Durable](https://github.com/earendil-works/pi)（`@earendil-works/pi-durable`）：Piの会話やタスクを永続化するライブラリ（Experimental）
   - [`git-cz`](https://github.com/streamich/git-cz)
   - [`markdownlint-cli2`](https://github.com/DavidAnson/markdownlint-cli2)
   - [`pnpm`](https://pnpm.io/)
@@ -286,7 +288,7 @@ npmは、Node.jsのパッケージ管理ツールである。`--global`を付け
 
 ```powershell
 # 1. npm パッケージをまとめてインストール
-npm install --global @opencode/cli @openai/codex @anthropic-ai/claude-code @github/copilot git-cz markdownlint-cli2 pnpm typescript tsx vite-plus
+npm install --global @opencode/cli @openai/codex @anthropic-ai/claude-code @github/copilot @earendil-works/pi-coding-agent @earendil-works/pi-durable git-cz markdownlint-cli2 pnpm typescript tsx vite-plus
 # 2. インストールしたコマンドを mise の shims に反映
 mise reshim
 # 3. インストールした npm パッケージを確認
@@ -545,6 +547,7 @@ opencode --version
 codex --version
 claude --version
 copilot --version
+pi --version
 git-cz --version
 pnpm --version
 tsc --version
@@ -674,6 +677,7 @@ openspec config set telemetry.enabled false
 - [Advanced configuration - Codex](https://developers.openai.com/codex/config-advanced)
 - [Connect Claude Code to an LLM gateway - Claude Code](https://code.claude.com/docs/en/llm-gateway-connect)
 - [Zoo Code Docs | Zoo Code Documentation](https://docs.zoocode.dev/)
+- [Pi](https://pi.dev/)
 - [Fission-AI/OpenSpec: Spec-driven development (SDD) for AI coding assistants.](https://github.com/Fission-AI/OpenSpec)
 - [mattpocock/skills: Skills for Real Engineers. Straight from my .agents directory.](https://github.com/mattpocock/skills)
 - [Graphify-Labs/graphify: Turn any codebase, with its docs, SQL schemas, configs, and PDFs, into a queryable knowledge graph. A /graphify skill for Claude Code, Cursor, Codex, and Gemini CLI: local deterministic AST parsing, every edge explained, no vector store.](https://github.com/Graphify-Labs/graphify)
