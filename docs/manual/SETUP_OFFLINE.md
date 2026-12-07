@@ -97,13 +97,13 @@ PowerShellの起動方法やコードブロックの実行方法は、[SETUP.md�
 以下は閉域側PCにインストールするツールである。開域側PCは前提条件のとおり[SETUP.md](SETUP.md)でセットアップ済みとする。
 
 - **基本ツール（手順 3）**
-  - [Git](https://gitforwindows.org/)
-  - [PowerShell 7](https://learn.microsoft.com/ja-jp/powershell/scripting/install/installing-powershell-on-windows)
-  - [VSCode](https://code.visualstudio.com/)
-  - [uv](https://docs.astral.sh/uv/)
-  - [jq](https://jqlang.org/)
-  - [Pandoc](https://pandoc.org/)
-  - [ripgrep](https://github.com/BurntSushi/ripgrep)
+  - [Git](https://gitforwindows.org/)：ソースコードのバージョン管理
+  - [PowerShell 7](https://learn.microsoft.com/ja-jp/powershell/scripting/install/installing-powershell-on-windows)：コマンド実行・作業自動化
+  - [VSCode](https://code.visualstudio.com/)：ソースコード編集
+  - [uv](https://docs.astral.sh/uv/)：Pythonのパッケージ・環境管理
+  - [jq](https://jqlang.org/)：JSONデータの処理
+  - [Pandoc](https://pandoc.org/)：ドキュメント形式の変換
+  - [ripgrep](https://github.com/BurntSushi/ripgrep)：ファイル内の高速検索
 - **実行環境（手順 4）**
   - [Python 3.14](https://www.python.org/downloads/)
   - [Node.js 24](https://nodejs.org/en/download)
@@ -118,15 +118,15 @@ PowerShellの起動方法やコードブロックの実行方法は、[SETUP.md�
   - [`typescript`](https://www.typescriptlang.org/)
   - [`tsx`](https://tsx.is/)
   - [`vite-plus`](https://viteplus.dev/guide)
-  - [`skills`](https://github.com/vercel-labs/skills)
-  - [OpenSpec 1.17.0](https://github.com/Fission-AI/OpenSpec)（`@fission-ai/openspec`）
+  - [`skills`](https://github.com/vercel-labs/skills)：Agent Skillsの導入・管理（Skills CLI）
+  - [OpenSpec 1.17.0](https://github.com/Fission-AI/OpenSpec)（`@fission-ai/openspec`）：仕様駆動開発の支援
 - **pipパッケージ（手順 6）**
   - [`ruff`](https://docs.astral.sh/ruff/)
   - [`pre-commit`](https://pre-commit.com/)
   - [`pytest`](https://docs.pytest.org/en/stable/)
   - [`codespell`](https://pypi.org/project/codespell/)
   - [`yamllint`](https://pypi.org/project/yamllint/)
-  - [Graphify](https://github.com/Graphify-Labs/graphify)（`graphifyy`）
+  - [Graphify](https://github.com/Graphify-Labs/graphify)（`graphifyy`）：コードベースの構造解析
 - **VSCode拡張機能（手順 7）**
   - [`GitHub.copilot`](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot)
   - [`GitHub.copilot-chat`](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat)

@@ -78,15 +78,15 @@ winget --version
 ## 🧰 インストールするツール
 
 - **基本ツール（手順 2、3）**
-  - [Git](https://gitforwindows.org/)
-  - [PowerShell 7](https://learn.microsoft.com/ja-jp/powershell/scripting/install/installing-powershell-on-windows)
-  - [VSCode](https://code.visualstudio.com/)
-  - [mise](https://mise.jdx.dev/)
-  - [uv](https://docs.astral.sh/uv/)
-  - [jq](https://jqlang.org/)
-  - [Pandoc](https://pandoc.org/)
-  - [ripgrep](https://github.com/BurntSushi/ripgrep)
-  - [crane](https://github.com/google/go-containerregistry/blob/main/cmd/crane/doc/crane.md)
+  - [Git](https://gitforwindows.org/)：ソースコードのバージョン管理
+  - [PowerShell 7](https://learn.microsoft.com/ja-jp/powershell/scripting/install/installing-powershell-on-windows)：コマンド実行・作業自動化
+  - [VSCode](https://code.visualstudio.com/)：ソースコード編集
+  - [mise](https://mise.jdx.dev/)：開発ツールのバージョン管理
+  - [uv](https://docs.astral.sh/uv/)：Pythonのパッケージ・環境管理
+  - [jq](https://jqlang.org/)：JSONデータの処理
+  - [Pandoc](https://pandoc.org/)：ドキュメント形式の変換
+  - [ripgrep](https://github.com/BurntSushi/ripgrep)：ファイル内の高速検索
+  - [crane](https://github.com/google/go-containerregistry/blob/main/cmd/crane/doc/crane.md)：コンテナイメージの操作
 - **実行環境（手順 4）**
   - [Python 3.14](https://www.python.org/downloads/)
   - [Node.js 24](https://nodejs.org/en/download)
@@ -101,7 +101,7 @@ winget --version
   - [`typescript`](https://www.typescriptlang.org/)
   - [`tsx`](https://tsx.is/)
   - [`vite-plus`](https://viteplus.dev/guide)
-  - [OpenSpec 1.17.0](https://github.com/Fission-AI/OpenSpec)（`@fission-ai/openspec`）
+  - [OpenSpec 1.17.0](https://github.com/Fission-AI/OpenSpec)（`@fission-ai/openspec`）：仕様駆動開発の支援
   - [`agent-browser`](https://github.com/vercel-labs/agent-browser)
 - **pipパッケージ（手順 6）**
   - [`ruff`](https://docs.astral.sh/ruff/)
@@ -109,7 +109,7 @@ winget --version
   - [`pytest`](https://docs.pytest.org/en/stable/)
   - [`codespell`](https://pypi.org/project/codespell/)
   - [`yamllint`](https://pypi.org/project/yamllint/)
-  - [Graphify](https://github.com/Graphify-Labs/graphify)（`graphifyy`）
+  - [Graphify](https://github.com/Graphify-Labs/graphify)（`graphifyy`）：コードベースの構造解析
 - **VSCode拡張機能（手順 7）**
   - [`GitHub.copilot`](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot)
   - [`GitHub.copilot-chat`](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat)
