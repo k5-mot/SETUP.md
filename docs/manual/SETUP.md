@@ -493,59 +493,67 @@ vLLMはMessages APIにも対応しているため、同じサーバに接続で�
 ### 🤍 Piで使う場合
 
 Piは、OpenAI互換API（`/v1/chat/completions`）で接続する。
-まず、PiがAPIキーを参照するユーザ環境変数を設定する（Codexと同じ環境変数を使う）。
 
-```powershell
-# Pi が参照するAPIキーをユーザ環境変数に設定
-[Environment]::SetEnvironmentVariable("LITELLM_MASTER_API_KEY", "<api-key>", "User")
-```
+1. PiがAPIキーを参照するユーザ環境変数を設定する（Codexと同じ環境変数を使う）
 
-次に、`%USERPROFILE%\.pi\agent\models.json`をVSCodeで開く。ファイルがない場合は空のファイルを作成する。
+   ```powershell
+   # Pi が参照するAPIキーをユーザ環境変数に設定
+   [Environment]::SetEnvironmentVariable("LITELLM_MASTER_API_KEY", "<api-key>", "User")
+   ```
 
-```powershell
-# models.json がなければ空のファイルを作成し、VSCode で開く
-New-Item -ItemType Directory -Path "$HOME\.pi\agent" -Force | Out-Null
-if (-not (Test-Path -LiteralPath "$HOME\.pi\agent\models.json")) { New-Item -ItemType File -Path "$HOME\.pi\agent\models.json" | Out-Null }
-code "$HOME\.pi\agent\models.json"
-```
+2. `%USERPROFILE%\.pi\agent\models.json`をVSCodeで開く。ファイルがない場合は空のファイルを作成する
 
-開いた`models.json`が空の場合は以下を貼り付け、`Ctrl+S`で保存する。
-すでに`"providers"`がある場合は、その`{ }`の中に`"local"`のブロックだけを追記する。
-`"apiKey"`の`$LITELLM_MASTER_API_KEY`は、上で設定した環境変数を読み込む指定であり、実際のAPIキーに置き換えない。
+   ```powershell
+   # models.json がなければ空のファイルを作成し、VSCode で開く
+   New-Item -ItemType Directory -Path "$HOME\.pi\agent" -Force | Out-Null
+   if (-not (Test-Path -LiteralPath "$HOME\.pi\agent\models.json")) { New-Item -ItemType File -Path "$HOME\.pi\agent\models.json" | Out-Null }
+   code "$HOME\.pi\agent\models.json"
+   ```
 
-```json
-{
-    "providers": {
-        "local": {
-            "baseUrl": "http://localhost:8000/v1",
-            "api": "openai-completions",
-            "apiKey": "$LITELLM_MASTER_API_KEY",
-            "models": [
-                { "id": "<model-id>" }
-            ]
-        }
-    }
-}
-```
+3. 開いた`models.json`に以下を設定し、`Ctrl+S`で保存する
+   - ファイルが空の場合は、以下をそのまま貼り付ける
+   - すでに`"providers"`がある場合は、その`{ }`の中に`"local"`のブロックだけを追記する
+   - `"apiKey"`の`$LITELLM_MASTER_API_KEY`は、1.で設定した環境変数を読み込む指定であり、実際のAPIキーに置き換えない
 
-設定後は、[設定を反映する](#-設定を反映する)に従ってPowerShellを開き直してから`pi`を起動する。
-`/model`で`<model-id>`を選び、`Ctrl+S`で新しいセッションの既定のモデルとして保存する。
+   ```json
+   {
+       "providers": {
+           "local": {
+               "baseUrl": "http://localhost:8000/v1",
+               "api": "openai-completions",
+               "apiKey": "$LITELLM_MASTER_API_KEY",
+               "models": [
+                   { "id": "<model-id>" }
+               ]
+           }
+       }
+   }
+   ```
 
-Pi Agent Companionを使う場合は、7.でインストールしたVSCode拡張機能（`serhioromano.vscode-pi-sr`）とPiを連携させるため、Piパッケージ`pi-vscode-sr`をプロジェクトに導入する。
-プロジェクトごとに、プロジェクトのルートで実施する。Piの作業用ファイルは`.pi`ディレクトリに作成されるため、`.gitignore`に追記してGitの管理対象から外す。
+4. [設定を反映する](#-設定を反映する)に従ってPowerShellを開き直し、Piを起動する
 
-```powershell
-# 1. プロジェクトのルートへ移動
-Set-Location -LiteralPath '<project-root>'
-# 2. Pi Agent Companion のPiパッケージをプロジェクトへ導入
-pi install npm:pi-vscode-sr -l
-# 3. Piの作業用ファイルを .gitignore に追記
-Add-Content -LiteralPath .gitignore -Value '.pi/review-requests/', '.pi/review-results/', '.pi/tmp/', '.pi/.vscode-ready'
-# 4. プロジェクトに導入された Piパッケージを一覧表示
-pi list
-```
+   ```powershell
+   # Pi を起動
+   pi
+   ```
 
-一覧に`npm:pi-vscode-sr`が表示されれば完了。
+5. Piの画面で`/model`を実行して`<model-id>`を選び、`Ctrl+S`で新しいセッションの既定のモデルとして保存する
+6. Pi Agent Companionを使う場合は、プロジェクトのルートでPiパッケージ`pi-vscode-sr`を導入する
+   - 7.でインストールしたVSCode拡張機能（`serhioromano.vscode-pi-sr`）とPiを連携させるためのパッケージである。プロジェクトごとに実施する
+   - Piの作業用ファイルは`.pi`ディレクトリに作成されるため、`.gitignore`に追記してGitの管理対象から外す
+
+   ```powershell
+   # 1. プロジェクトのルートへ移動
+   Set-Location -LiteralPath '<project-root>'
+   # 2. Pi Agent Companion のPiパッケージをプロジェクトへ導入
+   pi install npm:pi-vscode-sr -l
+   # 3. Piの作業用ファイルを .gitignore に追記
+   Add-Content -LiteralPath .gitignore -Value '.pi/review-requests/', '.pi/review-results/', '.pi/tmp/', '.pi/.vscode-ready'
+   # 4. プロジェクトに導入された Piパッケージを一覧表示
+   pi list
+   ```
+
+   一覧に`npm:pi-vscode-sr`が表示されれば完了。
 
 ### 🔌 OpenAI互換LLMサーバとの接続を確認する
 
