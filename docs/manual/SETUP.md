@@ -34,13 +34,13 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
   - [設定を反映する](#-設定を反映する)
 - [10. 重複したPATHを除去](#10-重複したpathを除去)
 - [11. 動作確認](#11-動作確認)
-- [12. OpenSpecをプロジェクトに導入](#12-openspecをプロジェクトに導入)
-- [13. 有用なAgent Skillsをインストール](#13-有用なagent-skillsをインストール)
+- [12. 有用なAgent Skillsをインストール](#12-有用なagent-skillsをインストール)
   - [Matt Pocock Skills](#-matt-pocock-skills)
   - [Graphify](#-graphify)
   - [agent-browser](#-agent-browser)
   - [プログラミング系スキル](#-プログラミング系スキル)
   - [導入したSkillsを確認する](#-導入したskillsを確認する)
+- [13. OpenSpecをプロジェクトに導入](#13-openspecをプロジェクトに導入)
 - [🩺 トラブルシューティング](#-トラブルシューティング)
 - [🔖 参考文献](#-参考文献)
 
@@ -131,7 +131,7 @@ winget --version
   - [`bierner.markdown-mermaid`](https://marketplace.visualstudio.com/items?itemName=bierner.markdown-mermaid)
   - [`redhat.vscode-yaml`](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
   - [`tamasfe.even-better-toml`](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml)
-- **追加ツール・Agent Skills（手順 13）**
+- **追加ツール・Agent Skills（手順 12）**
   - [agent-browser用ブラウザ](https://github.com/vercel-labs/agent-browser)
   - [Matt Pocock Skills](https://github.com/mattpocock/skills)
   - [Graphify](https://github.com/Graphify-Labs/graphify)
@@ -550,29 +550,16 @@ code --list-extensions
 `npm ls`と`code --list-extensions`の結果に、5.と7.でインストールしたパッケージと拡張機能がすべて含まれ、`pip show`でGraphify（`graphifyy`）の`Version:`が表示されることを確認する。
 バージョンの表示はインストールの確認であり、9.のLLMとの接続などの機能の確認ではない。
 
-## 12. OpenSpecをプロジェクトに導入
+## 12. 有用なAgent Skillsをインストール
 
 12.と13.は、プロジェクトのファイルを追加・更新する。
 既存のプロジェクトで実行する場合は、事前に変更をコミットしておき、実行後に`git status`で変更内容を確認する。
-
-- `<project-root>`は、対象プロジェクトのルートディレクトリ（`.git`があるディレクトリ）に置き換える。例: `Set-Location -LiteralPath 'C:\work\my-project'`
-- `openspec init`の`--force`は、旧形式のOpenSpec管理ファイルを確認なしで整理するオプションである。OpenSpecが生成したファイル以外は削除しないが、OpenSpecが生成したファイルは再生成される。
+`<project-root>`は、対象プロジェクトのルートディレクトリ（`.git`があるディレクトリ）に置き換える。
 
 ```powershell
-# 1. OpenSpec 1.17.0 をインストール
-npm install --global @fission-ai/openspec@1.17.0
-mise reshim
-openspec --version
-
-# 2. OpenSpecをプロジェクトへ導入
+# プロジェクトのルートへ移動
 Set-Location -LiteralPath '<project-root>'
-openspec init --tools agents --force --profile custom --no-animation
-openspec config set telemetry.enabled false
 ```
-
-`openspec --version`で`1.17.0`が表示され、プロジェクトのルートに`openspec`ディレクトリが作成されていれば完了。
-
-## 13. 有用なAgent Skillsをインストール
 
 Agent Skillsは、コーディングエージェントに特定の作業手順や知識を与える指示ファイルの集まりである。
 skills CLIは、指定したSkillsを`.agents\skills`へ追加する。導入済みの他のSkillsは削除しないが、同じ名前のSkillは上書きする。
@@ -623,9 +610,27 @@ npx skills@latest add DietrichGebert/ponytail --agent universal --yes --skill po
 npx skills@latest list
 ```
 
-`--skill`に指定したSkill名がすべて一覧にあれば完了（12.で作成されたOpenSpecのSkillsや、導入済みのSkillsも一覧に表示される）。
+`--skill`に指定したSkill名がすべて一覧にあれば完了（導入済みのSkillsも一覧に表示される）。
 skills CLIは、指定したSkill名の一部がリポジトリに存在しなくてもエラーにしないため、指定したSkill名がすべて一覧にあることを確認する。
 不足している場合はSkill名の誤りやリポジトリ側の変更を、実行前になかった、指定していないSkillsが増えている場合は`--skill`の指定漏れを確認する。
+
+## 13. OpenSpecをプロジェクトに導入
+
+- `openspec init`の`--force`は、旧形式のOpenSpec管理ファイルを確認なしで整理するオプションである。OpenSpecが生成したファイル以外は削除しないが、OpenSpecが生成したファイルは再生成される。
+
+```powershell
+# 1. OpenSpec 1.17.0 をインストール
+npm install --global @fission-ai/openspec@1.17.0
+mise reshim
+openspec --version
+
+# 2. OpenSpecをプロジェクトへ導入
+Set-Location -LiteralPath '<project-root>'
+openspec init --tools agents --force --profile custom --no-animation
+openspec config set telemetry.enabled false
+```
+
+`openspec --version`で`1.17.0`が表示され、プロジェクトのルートに`openspec`ディレクトリが作成されていれば完了。
 
 ## 🩺 トラブルシューティング
 

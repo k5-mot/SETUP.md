@@ -63,8 +63,8 @@ offline-dist/
 - [9. コーディングエージェントにローカルLLMを設定する](#9-コーディングエージェントにローカルllmを設定する)
 - [10. 重複したPATHを除去](#10-重複したpathを除去)
 - [11. 動作確認](#11-動作確認)
-- [12. OpenSpecをプロジェクトに導入](#12-openspecをプロジェクトに導入)
-- [13. 有用なAgent Skillsをインストール](#13-有用なagent-skillsをインストール)
+- [12. 有用なAgent Skillsをインストール](#12-有用なagent-skillsをインストール)
+- [13. OpenSpecをプロジェクトに導入](#13-openspecをプロジェクトに導入)
 - [🩺 トラブルシューティング](#-トラブルシューティング)
 - [🔖 参考文献](#-参考文献)
 
@@ -127,7 +127,7 @@ tar --version
 - **実行環境（手順 4）**
   - [Python 3.14](https://www.python.org/downloads/)
   - [Node.js 24](https://nodejs.org/en/download)
-- **npmパッケージ（手順 5、12）**
+- **npmパッケージ（手順 5、13）**
   - [OpenCode](https://opencode.ai/docs/)（`@opencode/cli`）
   - [Codex](https://github.com/openai/codex)（`@openai/codex`）
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overview)（`@anthropic-ai/claude-code`）
@@ -169,7 +169,7 @@ tar --version
   - [`bierner.markdown-mermaid`](https://marketplace.visualstudio.com/items?itemName=bierner.markdown-mermaid)
   - [`redhat.vscode-yaml`](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
   - [`tamasfe.even-better-toml`](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml)
-- **Agent Skills（手順 13）**
+- **Agent Skills（手順 12）**
   - [Matt Pocock Skills](https://github.com/mattpocock/skills)
   - [Graphify](https://github.com/Graphify-Labs/graphify)
   - [React](https://github.com/vercel-labs/agent-skills)
@@ -372,11 +372,11 @@ Test-FileChecksum -File (Join-Path $ToolsDir $NodeZipName) -ChecksumUrl "$NodeBa
 依存パッケージを含めてnpmキャッシュへ保存し、閉域側で`npm install --offline`できるようにする。
 ダウンロード時の検証（integrity）はnpmが行う。
 プラットフォーム別のバイナリを含むパッケージがあるため、閉域側と同じWindows x64のPCで実行する。
-13.でskills CLIから導入するAgent Skillsのリポジトリも、あわせてダウンロードする。
+12.でskills CLIから導入するAgent Skillsのリポジトリも、あわせてダウンロードする。
 `agent-browser`はブラウザ本体を追加でダウンロードするため、閉域環境では対象外とする。
 
 ```powershell
-# 1. 閉域側の5.でまとめてインストールする npm パッケージを列挙（skills は13.で使う）
+# 1. 閉域側の5.でまとめてインストールする npm パッケージを列挙（skills は12.で使う）
 $NpmPackages = @(
     '@opencode/cli'
     '@openai/codex'
@@ -391,7 +391,7 @@ $NpmPackages = @(
     'skills'
 )
 
-# 2. 依存パッケージごとnpmキャッシュへ保存（OpenSpecは12.で使うため 1.17.0 に固定して保存）
+# 2. 依存パッケージごとnpmキャッシュへ保存（OpenSpecは13.で使うため 1.17.0 に固定して保存）
 npm install --global --prefix (Join-Path $Work "npm-prefix") --cache (Join-Path $NpmDir "npm-cache") @NpmPackages "@fission-ai/openspec@1.17.0"
 if ($LASTEXITCODE -ne 0) {
     throw "Failed to download npm packages."
@@ -745,25 +745,9 @@ code --list-extensions
 `npm ls`と`code --list-extensions`の結果に、5.と7.でインストールしたパッケージと拡張機能がすべて含まれ、`pip show`でGraphify（`graphifyy`）の`Version:`が表示されることを確認する。
 バージョンの表示はインストールの確認であり、9.のLLMとの接続などの機能の確認ではない。
 
-## 12. OpenSpecをプロジェクトに導入
+## 12. 有用なAgent Skillsをインストール
 
-12.と13.は、プロジェクトのファイルを追加・更新する。既存のプロジェクトへの影響と注意事項は、[SETUP.mdの12.](SETUP.md#12-openspecをプロジェクトに導入)と[13.](SETUP.md#13-有用なagent-skillsをインストール)を参照する。
-
-```powershell
-# 1. npmキャッシュから OpenSpec 1.17.0 をオフラインインストール
-npm install --global --offline --cache "$HOME\offline-dist\npm\npm-cache" "@fission-ai/openspec@1.17.0"
-openspec --version
-
-# 2. OpenSpecをプロジェクトへ導入
-Set-Location -LiteralPath '<project-root>'
-openspec init --tools agents --force --profile custom --no-animation
-openspec config set telemetry.enabled false
-```
-
-`openspec --version`で`1.17.0`が表示され、プロジェクトのルートに`openspec`ディレクトリが作成されていれば完了。
-
-## 13. 有用なAgent Skillsをインストール
-
+12.と13.は、プロジェクトのファイルを追加・更新する。既存のプロジェクトへの影響と注意事項は、[SETUP.mdの12.](SETUP.md#12-有用なagent-skillsをインストール)と[13.](SETUP.md#13-openspecをプロジェクトに導入)を参照する。
 プロジェクトのルートで実行する。skills CLIは5.でインストール済みである。
 
 ```powershell
@@ -788,13 +772,28 @@ skills list
 
 `skills.json`に記載したSkill名がすべて一覧にあれば完了。確認方法と不一致の場合の対応は、[SETUP.mdの導入したSkillsを確認する](SETUP.md#-導入したskillsを確認する)を参照する。
 
+## 13. OpenSpecをプロジェクトに導入
+
+```powershell
+# 1. npmキャッシュから OpenSpec 1.17.0 をオフラインインストール
+npm install --global --offline --cache "$HOME\offline-dist\npm\npm-cache" "@fission-ai/openspec@1.17.0"
+openspec --version
+
+# 2. OpenSpecをプロジェクトへ導入
+Set-Location -LiteralPath '<project-root>'
+openspec init --tools agents --force --profile custom --no-animation
+openspec config set telemetry.enabled false
+```
+
+`openspec --version`で`1.17.0`が表示され、プロジェクトのルートに`openspec`ディレクトリが作成されていれば完了。
+
 ## 🩺 トラブルシューティング
 
 開域版と共通の問題は、[SETUP.mdのトラブルシューティング](SETUP.md#-トラブルシューティング)を参照する。閉域環境に固有の問題は以下のとおり。
 
 | 症状 | 主な原因 | 対処 |
 | --- | --- | --- |
-| 5.や12.で、npmキャッシュにパッケージがないというエラー（`ENOTCACHED`）になる | 0-2で取得していないパッケージやバージョンを指定している、または資材が古い | 開域側PCで0-1から資材を作り直して搬入する |
+| 5.や13.で、npmキャッシュにパッケージがないというエラー（`ENOTCACHED`）になる | 0-2で取得していないパッケージやバージョンを指定している、または資材が古い | 開域側PCで0-1から資材を作り直して搬入する |
 | 6.で、wheelが見つからない、または互換性がないというエラーになる | 0-3と閉域側でPythonのバージョンやアーキテクチャが異なる | 閉域側のPythonが3.14（x64）であることを確認する。異なる場合は資材を作り直す |
 | 7.で、VSIXの依存関係が不足しているというエラーになる | 依存先の拡張機能が資材にない、またはインストール順序が誤っている | `extensions.txt`の順序でインストールしたか確認する。依存先が資材にない場合は、0-4の一覧に追加して資材を作り直す |
 | 0-1で`SHA256 mismatch`と表示される | ダウンロードの途中でファイルが破損した、または配布元のファイルと一致しない | 検証を省略せず、0-1から再実行する。再実行しても一致しない場合は、その資材を使わない |
