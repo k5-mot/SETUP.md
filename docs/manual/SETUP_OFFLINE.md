@@ -731,7 +731,13 @@ pre-commit --version
 pytest --version
 codespell --version
 yamllint --version
+python -m pip show graphifyy
+code --list-extensions
 ```
+
+すべてのコマンドでバージョンまたは一覧が表示され、「認識されません」やエラーが表示されなければ完了。
+`npm ls`と`code --list-extensions`の結果に、5.と7.でインストールしたパッケージと拡張機能がすべて含まれ、`pip show`でGraphify（`graphifyy`）の`Version:`が表示されることを確認する。
+バージョンの表示はインストールの確認であり、9.のLLMとの接続などの機能の確認ではない。
 
 ## 12. OpenSpecをプロジェクトに導入
 
@@ -774,7 +780,7 @@ graphify agents install --project
 skills list
 ```
 
-一覧に、`skills.json`に記載したSkillsが表示されれば完了。
+`skills.json`に記載したSkill名がすべて一覧にあれば完了。確認方法と不一致の場合の対応は、[SETUP.mdの導入したSkillsを確認する](SETUP.md#-導入したskillsを確認する)を参照する。
 
 ## 🔖 参考文献
 

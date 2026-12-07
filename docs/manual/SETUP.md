@@ -517,7 +517,13 @@ pre-commit --version
 pytest --version
 codespell --version
 yamllint --version
+python -m pip show graphifyy
+code --list-extensions
 ```
+
+すべてのコマンドでバージョンまたは一覧が表示され、「認識されません」やエラーが表示されなければ完了。
+`npm ls`と`code --list-extensions`の結果に、5.と7.でインストールしたパッケージと拡張機能がすべて含まれ、`pip show`でGraphify（`graphifyy`）の`Version:`が表示されることを確認する。
+バージョンの表示はインストールの確認であり、9.のLLMとの接続などの機能の確認ではない。
 
 ## 12. OpenSpecをプロジェクトに導入
 
@@ -568,6 +574,8 @@ graphify agents install --project
 npm install -g agent-browser
 # 2. agent-browser を導入
 npx agent-browser install
+# 3. agent-browser のインストールを確認
+npm ls --global agent-browser
 ```
 
 ### 💻 プログラミング系スキル
@@ -590,7 +598,9 @@ npx skills@latest add DietrichGebert/ponytail --agent universal --yes --skill po
 npx skills@latest list
 ```
 
-一覧に、導入したSkillsが表示されれば完了。
+`--skill`に指定したSkill名がすべて一覧にあれば完了（12.で作成されたOpenSpecのSkillsや、導入済みのSkillsも一覧に表示される）。
+skills CLIは、指定したSkill名の一部がリポジトリに存在しなくてもエラーにしないため、指定したSkill名がすべて一覧にあることを確認する。
+不足している場合はSkill名の誤りやリポジトリ側の変更を、実行前になかった、指定していないSkillsが増えている場合は`--skill`の指定漏れを確認する。
 
 ## 🔖 参考文献
 
