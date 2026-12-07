@@ -671,7 +671,7 @@ foreach ($Source in (Get-Content "$HOME\offline-dist\skills\skills.json" -Raw | 
     $Dest = Join-Path $Work ($Source.Repo -replace '/', '__')
     New-Item -ItemType Directory -Path $Dest -Force | Out-Null
     tar -xf "$HOME\offline-dist\skills\$($Source.Repo -replace '/', '__').zip" -C $Dest --strip-components=1
-    skills add $Dest --agent universal --yes @($Source.Skills)
+    skills add $Dest --agent universal --yes --skill @($Source.Skills)
 }
 
 # 3. 6.でインストールした Graphify をプロジェクトへ導入

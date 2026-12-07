@@ -384,7 +384,7 @@ openspec config set telemetry.enabled false
 
 ```powershell
 # Matt Pocock Skills を導入
-npx skills@latest add mattpocock/skills --agent universal --yes ask-matt code-review codebase-design diagnosing-bugs domain-modeling grill-me grill-with-docs grilling handoff implement improve-codebase-architecture prototype research resolving-merge-conflicts setup-matt-pocock-skills tdd teach to-questionnaire to-spec to-tickets triage wait-what wayfinder wizard writing-great-skills
+npx skills@latest add mattpocock/skills --agent universal --yes --skill ask-matt code-review codebase-design diagnosing-bugs domain-modeling grill-me grill-with-docs grilling handoff implement improve-codebase-architecture prototype research resolving-merge-conflicts setup-matt-pocock-skills tdd teach to-questionnaire to-spec to-tickets triage wait-what wayfinder wizard writing-great-skills
 ```
 
 ### 📊 Graphify
@@ -407,13 +407,13 @@ npx agent-browser install
 
 ```powershell
 # 1. React
-npx skills@latest add vercel-labs/agent-skills --agent universal --yes react-best-practices
+npx skills@latest add vercel-labs/agent-skills --agent universal --yes --skill react-best-practices
 # 2. Python
-npx skills@latest add trailofbits/skills --agent universal --yes modern-python codeql insecure-defaults
+npx skills@latest add trailofbits/skills --agent universal --yes --skill modern-python codeql insecure-defaults
 # 3. Java / Spring Boot
-npx skills@latest add github/awesome-copilot --agent universal --yes java-springboot spring-boot-testing
+npx skills@latest add github/awesome-copilot --agent universal --yes --skill java-springboot spring-boot-testing
 # 4. Ponytail; Tight coding
-npx skills@latest add DietrichGebert/ponytail --agent universal --yes ponytail ponytail-review ponytail-audit
+npx skills@latest add DietrichGebert/ponytail --agent universal --yes --skill ponytail ponytail-review ponytail-audit
 ```
 
 ## 🔖 参考文献
