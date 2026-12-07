@@ -42,6 +42,7 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
   - [agent-browser](#-agent-browser)
   - [プログラミング系スキル](#-プログラミング系スキル)
   - [導入したSkillsを確認する](#-導入したskillsを確認する)
+- [🩺 トラブルシューティング](#-トラブルシューティング)
 - [🔖 参考文献](#-参考文献)
 
 ## ✅ 前提条件
@@ -625,6 +626,21 @@ npx skills@latest list
 `--skill`に指定したSkill名がすべて一覧にあれば完了（12.で作成されたOpenSpecのSkillsや、導入済みのSkillsも一覧に表示される）。
 skills CLIは、指定したSkill名の一部がリポジトリに存在しなくてもエラーにしないため、指定したSkill名がすべて一覧にあることを確認する。
 不足している場合はSkill名の誤りやリポジトリ側の変更を、実行前になかった、指定していないSkillsが増えている場合は`--skill`の指定漏れを確認する。
+
+## 🩺 トラブルシューティング
+
+| 症状 | 主な原因 | 対処 |
+| --- | --- | --- |
+| 「認識されません」と表示され、コマンドが実行できない | インストールに失敗している、またはPATHが反映されていない | インストール時のエラーを確認する。PATHの設定後は、PowerShellを開き直す |
+| PATHを変更したのに反映されない | 設定前に起動したPowerShellやVSCodeを使っている | PowerShellを開き直す。VSCodeの統合ターミナルの場合は、VSCodeを再起動する |
+| wingetのインストールが失敗する | ネットワークの問題、またはwingetのソースが古い | `winget source update`を実行してから、2.を再実行する |
+| `npm`などで「スクリプトの実行が無効になっている」と表示される | PowerShellの実行ポリシーで`.ps1`の実行が制限されている | `npm.cmd`のように`.cmd`を付けて実行する。実行ポリシーを変える場合は、組織の規程を確認したうえで`Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process`（現在のPowerShellにだけ適用）を使う |
+| npmパッケージのインストールが失敗する | ネットワークやプロキシの問題、Node.jsのバージョン違い | `node --version`が`v24.x.x`であることを確認し、エラーメッセージの`npm error`の行を確認する |
+| pipパッケージのインストールが失敗する | ネットワークやプロキシの問題、Pythonのバージョン違い | `python --version`が`Python 3.14.x`であることを確認し、エラーメッセージを確認する |
+| VSCode拡張機能のインストールが失敗する | `code`が認識されていない、またはネットワークの問題 | `code --version`を確認し、7.を再実行する |
+| `settings.json`や`config.toml`で構文エラーになる | `,`や括弧、引用符の過不足、同じキーの重複 | VSCodeで開き、赤い波線の箇所を修正する |
+| LLMサーバに接続できない | URL、APIキー、モデルIDの誤り、またはサーバの停止 | [LLMサーバとの接続を確認する](#-llmサーバとの接続を確認する)の表を参照する |
+| Skillsが想定より多くインストールされる | `--skill`を付けずに`--yes`で実行した | `--skill`を付けたコマンドで実行したか確認する。不要なSkillsは`npx skills@latest remove <Skill名>`で削除する |
 
 ## 🔖 参考文献
 
