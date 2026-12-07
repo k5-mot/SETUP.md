@@ -618,6 +618,7 @@ code --list-extensions --show-versions
 ## 8. VSCode の設定を追加する
 
 [SETUP.mdの8. VSCode の設定を追加する](SETUP.md#8-vscode-の設定を追加する)の設定を追加したうえで、閉域環境では以下も追加する。
+開き方と追記方法は開域版と同じである。開域版の設定と同じ`{ }`の中に追記し、`{ }`を2つ並べて貼り付けない。
 
 ```json
 {
