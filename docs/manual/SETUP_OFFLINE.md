@@ -78,43 +78,10 @@ offline-dist/
 - ローカルLLMを使う場合は、閉域内でOpenAI互換APIを提供するLLMサーバ（vLLMなど）が起動していること
 
 本書では、0.を開域側PCで、1.以降を閉域側PCで実行する。
-PowerShellの起動方法やコードブロックの実行方法は、[SETUP.mdの前提条件](SETUP.md#-前提条件)を参照する。
-
-開域側PCでは、以下で前提条件を確認する。
-
-```powershell
-# 1. アーキテクチャが AMD64（x64）であることを確認
-$env:PROCESSOR_ARCHITECTURE
-# 2. 資材のダウンロードとzipの作成に使うコマンドが利用できることを確認
-tar --version
-python --version
-npm --version
-```
-
-閉域側PCでは、以下で前提条件を確認する。
-
-```powershell
-# 1. OSが Windows 11、アーキテクチャが AMD64（x64）であることを確認
-(Get-CimInstance Win32_OperatingSystem).Caption
-$env:PROCESSOR_ARCHITECTURE
-# 2. 資材の展開に使う tar が利用できることを確認
-tar --version
-```
-
-`AMD64`と各コマンドのバージョン（`bsdtar 3.x.x`、`Python 3.x.x`、`10.x.x`など）が表示されれば問題ない。
-いずれかを満たさない場合は作業を開始しない。
-開域側PCで`python`や`npm`が認識されない場合は、先に[SETUP.md](SETUP.md)の環境を構築する。
 
 ## 🧰 インストールするツール
 
 以下は閉域側PCにインストールするツールである。開域側PCは前提条件のとおり[SETUP.md](SETUP.md)でセットアップ済みとする。
-
-開域版との違いは以下のとおりで、いずれも意図的なものである。
-
-- mise: Python/Node.jsを公式の配布物から直接インストールするため使わない
-- crane、agent-browser: 閉域版では導入しない（agent-browserはブラウザ本体を追加でダウンロードするため）
-- skills CLI: 閉域側では`npx`でダウンロードできないため、npmパッケージとしてインストールする
-- VSCode拡張機能: 開域版ではMarketplaceから自動でインストールされる依存先や同梱の拡張機能（`openai.codex-audio`、`ms-python.debugpy`、`ms-python.vscode-python-envs`）も、VSIXとして取得する
 
 - **基本ツール（手順 3）**
   - [Git](https://gitforwindows.org/)：ソースコードのバージョン管理
@@ -375,9 +342,7 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
 ### 0-2 npmパッケージをダウンロードする
 
 依存パッケージを含めてnpmキャッシュへ保存し、閉域側で`npm install --offline`できるようにする。
-ダウンロード時の検証（integrity）はnpmが行う。
 プラットフォーム別のバイナリを含むパッケージがあるため、閉域側と同じWindows x64のPCで実行する。
-`agent-browser`はブラウザ本体を追加でダウンロードするため、閉域環境では対象外とする。
 
 1. npmパッケージを依存パッケージごとnpmキャッシュへ保存し、12.でskills CLIから導入するAgent Skillsのリポジトリもダウンロードする
 
@@ -433,7 +398,6 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
 閉域側と同じPython 3.14・Windows x64向けに、依存パッケージを含めたwheelをダウンロードし、閉域側で`pip install --no-index`できるようにする。
 開域側のPythonのバージョンに関係なく閉域側向けのwheelを取得するよう、対象のプラットフォームとバージョンを指定する。
 閉域側でビルドが発生しないよう、`--only-binary=:all:`でwheelのみを対象とする（wheelが配布されていないパッケージはここでエラーになる）。
-ダウンロード時の検証はpipが行う。
 
 1. pipパッケージを、依存パッケージを含めたwheelとしてダウンロードする
 
