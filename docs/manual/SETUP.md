@@ -645,6 +645,7 @@ skills CLIは、指定したSkill名の一部がリポジトリに存在しな�
 ## 🔖 参考文献
 
 - [Documentation for Visual Studio Code](https://code.visualstudio.com/docs)
+- [Git for Windows](https://gitforwindows.org/)
 - [PowerShell とは - PowerShell | Microsoft Learn](https://learn.microsoft.com/ja-jp/powershell/scripting/overview?view=powershell-7.6)
 - [uv](https://docs.astral.sh/uv/)
 - [jqlang/jq: Command-line JSON processor](https://github.com/jqlang/jq)

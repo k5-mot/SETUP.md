@@ -112,6 +112,13 @@ PowerShellの起動方法やコードブロックの実行方法は、[SETUP.md�
 
 以下は閉域側PCにインストールするツールである。開域側PCは前提条件のとおり[SETUP.md](SETUP.md)でセットアップ済みとする。
 
+開域版との違いは以下のとおりで、いずれも意図的なものである。
+
+- mise: Python/Node.jsを公式の配布物から直接インストールするため使わない
+- crane、agent-browser: 閉域版では導入しない（agent-browserはブラウザ本体を追加でダウンロードするため）
+- skills CLI: 閉域側では`npx`でダウンロードできないため、npmパッケージとしてインストールする
+- VSCode拡張機能: 開域版ではMarketplaceから自動でインストールされる依存先や同梱の拡張機能（`openai.codex-audio`、`ms-python.debugpy`、`ms-python.vscode-python-envs`）も、VSIXとして取得する
+
 - **基本ツール（手順 3）**
   - [Git](https://gitforwindows.org/)：ソースコードのバージョン管理
   - [PowerShell 7](https://learn.microsoft.com/ja-jp/powershell/scripting/install/installing-powershell-on-windows)：コマンド実行・作業自動化
@@ -574,7 +581,7 @@ Get-ChildItem -LiteralPath "$HOME\offline-dist" -Name
 
 ## 3. 開発ツールをインストールする
 
-SETUP.mdの2.でwingetを使ってインストールしているツールのうちmiseを除くツールとGitを、配布物からインストールする。
+SETUP.mdの2.でwingetを使ってインストールしているツールのうち、miseを除くツールを配布物からインストールする。
 Python/Node.jsは4.でインストールするため、miseは使用しない。
 インストーラは、サイレントインストール（画面操作なしでのインストール）で実行する。
 
