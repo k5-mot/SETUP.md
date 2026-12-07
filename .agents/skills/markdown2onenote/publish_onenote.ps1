@@ -1,4 +1,4 @@
-﻿# markdown2onenote.py が作成したページXMLをOneNoteへ登録し、セクションファイルを書き出す。
+﻿# main.py が作成したページXMLをOneNoteへ登録し、セクションファイルを書き出す。
 # OneNoteのCOMを使うため、Windows PowerShell 5.1で実行する。
 param(
     [Parameter(Mandatory)][string]$PageDir,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""セットアップ手順書のMarkdownをOneNoteのページに変換し、セクションファイルへ書き出す。"""
+"""GitHub Flavored MarkdownをOneNoteのページに変換し、セクションファイルへ書き出す。"""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ import time
 from pathlib import Path
 
 LOGGER = logging.getLogger(__name__)
-REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 PUBLISH_SCRIPT = Path(__file__).with_name("publish_onenote.ps1")
 NS = "http://schemas.microsoft.com/office/onenote/2013/onenote"
 BASE_FONT = "Yu Gothic"
@@ -324,25 +323,18 @@ def page_xml(markdown: str) -> tuple[str, str]:
 
 
 def main() -> int:
-    """手順書をOneNoteのページへ変換し、セクションファイルを書き出す。"""
+    """Markdownを1ファイル1ページとしてOneNoteへ登録し、セクションファイルを書き出す。"""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("markdown", nargs="+", type=Path, help="1ページにするMarkdown")
+    parser.add_argument("--notebook", required=True, help="登録先のノートブック名")
     parser.add_argument(
-        "markdown",
-        nargs="*",
-        type=Path,
-        default=[
-            REPOSITORY_ROOT / "docs" / "manual" / "SETUP.md",
-            REPOSITORY_ROOT / "docs" / "manual" / "SETUP_OFFLINE.md",
-        ],
+        "--section", help="登録先のセクション名（既定は出力のファイル名）"
     )
-    parser.add_argument("--notebook", default="Windows開発環境セットアップ 2026年度版")
-    parser.add_argument("--section", default="SETUP")
     parser.add_argument(
-        "--output",
-        type=Path,
-        default=REPOSITORY_ROOT / "docs" / "onenote" / "SETUP.one",
+        "--output", required=True, type=Path, help="書き出す.oneファイル"
     )
     args = parser.parse_args()
+    section = args.section or args.output.stem
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     started = time.perf_counter()
@@ -371,7 +363,7 @@ def main() -> int:
                 "-NotebookName",
                 args.notebook,
                 "-SectionName",
-                args.section,
+                section,
                 "-OutputFile",
                 str(args.output.resolve()),
             ],
