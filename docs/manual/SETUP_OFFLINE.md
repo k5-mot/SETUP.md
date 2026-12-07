@@ -15,6 +15,21 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
 | 9. | ローカルLLMを使う場合に、利用するコーディングエージェントの分だけ実施する |
 | 12.、13. | プロジェクトごとに、プロジェクトのルートで実施する |
 
+作業の流れは以下のとおりである。
+
+```mermaid
+flowchart TD
+    subgraph Online["開域側PC"]
+        A["0-1～0-4<br/>資材のダウンロード"] --> B["0-5<br/>zipの作成"]
+    end
+    B --> C["組織の規程に従って資材を搬入"]
+    subgraph Offline["閉域側PC"]
+        D["1.～10.<br/>開発環境の構築"] --> E["11.<br/>動作確認"]
+        E --> F["12.～13.<br/>プロジェクトへの導入"]
+    end
+    C --> D
+```
+
 資材は以下の構成のzip（`offline-dist-<日付>.zip`。`<日付>`はzipの作成日で、例えば`offline-dist-20261208.zip`）にまとめる。
 
 ```text
