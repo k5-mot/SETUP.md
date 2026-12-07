@@ -56,28 +56,6 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
 - wingetが利用できること
 - 9.でローカルLLMを使う場合は、OpenAI互換API（OpenAIのAPIと同じ形式で呼び出せるAPI）を提供するLLMサーバ（vLLMなど）が起動していること
 
-作業は以下のとおり進める。
-
-- スタートメニューで「PowerShell」と入力し、「Windows PowerShell」を起動する。「管理者として実行」は使わない
-- 4.以降は、2.でインストールした「PowerShell 7」（`pwsh`）で実行してもよい
-- コードブロックは、ブロック全体をコピーしてPowerShellに貼り付け、Enterキーで実行する
-- `<api-key>`や`<project-root>`などの`<...>`は自分の環境の値に置き換える。それ以外は原則として編集しない
-- エラー（赤字のメッセージ）が表示された場合は、次の手順へ進まない
-- 「PowerShellを開き直す」と書かれた箇所では、PowerShellのウィンドウをすべて閉じてから起動し直す
-
-以下で前提条件を確認する。
-
-```powershell
-# 1. OSが Windows 11、アーキテクチャが AMD64（x64）であることを確認
-(Get-CimInstance Win32_OperatingSystem).Caption
-$env:PROCESSOR_ARCHITECTURE
-# 2. winget が利用できることを確認
-winget --version
-```
-
-`Microsoft Windows 11 ...`、`AMD64`、`v1.x.x`のように表示されれば問題ない。
-いずれかを満たさない場合は作業を開始せず、PCの管理者に相談する。
-
 ## 🧰 インストールするツール
 
 - **基本ツール（手順 2、3）**
@@ -426,11 +404,6 @@ pipは、Pythonのパッケージ管理ツールである。
 
 OpenAI互換APIを提供するローカルLLMサーバ（vLLMなど）に接続する。
 以下の節のうち、利用するコーディングエージェントの節だけを実施すればよい。
-LLMサーバの構築は本書の対象外である。
-
-- URL: `http://localhost:8000/v1`
-- APIキー: `<api-key>`
-- モデルID: `<model-id>`
 
 以下のプレースホルダーは、`< >`を含めて実際の値に置き換えてから実行する。そのまま実行しない。
 APIキー、モデルID、URLは、LLMサーバの管理者または管理ドキュメントで確認する。
@@ -440,8 +413,6 @@ APIキー、モデルID、URLは、LLMサーバの管理者または管理ドキ
 | `<api-key>` | LLMサーバから発行されたAPIキー | `sk-xxxxxxxx` |
 | `<model-id>` | LLMサーバで利用可能なモデルID | `Qwen/Qwen3-Coder-30B-A3B-Instruct` |
 | `localhost` | 自分のPCを指すホスト名。別のサーバのLLMを使う場合は、そのホスト名に置き換える | `llm.example.local` |
-
-実際のAPIキーは、本書やGitリポジトリ、チャットなどに記載しない。
 
 ### 💙 GitHub Copilotで使う場合
 
