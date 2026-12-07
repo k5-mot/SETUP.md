@@ -17,9 +17,9 @@ LOGGER = logging.getLogger(__name__)
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 PUBLISH_SCRIPT = Path(__file__).with_name("publish_onenote.ps1")
 NS = "http://schemas.microsoft.com/office/onenote/2013/onenote"
-BASE_FONT = "Meiryo UI"
-CODE_FONT = "Consolas"
-# OneNoteはコード用フォントの日本語をMS明朝で表示するため、等幅の日本語フォントを指定する。
+BASE_FONT = "Yu Gothic"
+CODE_FONT = "Cascadia Code"
+# Cascadia Codeは日本語の字形を持たず、OneNoteがMS明朝で代替表示するため、日本語には等幅のBIZ UDゴシックを指定する。
 CODE_JA_FONT = "BIZ UDGothic"
 
 # OneNote標準の見出しスタイル名（h1、h2）を使い、ナビゲーションで見出しとして扱わせる。
