@@ -31,6 +31,14 @@ STYLE_DEFS = f"""
 <one:QuickStyleDef index="4" name="code" fontColor="automatic" highlightColor="automatic" font="{CODE_FONT}" fontSize="10.0" spaceBefore="0.0" spaceAfter="0.0" />
 """
 STYLE_P, STYLE_H1, STYLE_H2, STYLE_CODE = 1, 2, 3, 4
+# GitHubのアラートの種類ごとの [表示名, 表示名の色, 背景色]。色はGitHubの表示に合わせ、絵文字はOneNoteやPDFで文字化けするため使わない。
+ALERTS = {
+    "NOTE": ("Note", "#0969DA", "#DDF4FF"),
+    "TIP": ("Tip", "#1A7F37", "#DAFBE1"),
+    "IMPORTANT": ("Important", "#8250DF", "#FBEFFF"),
+    "WARNING": ("Warning", "#9A6700", "#FFF8C5"),
+    "CAUTION": ("Caution", "#CF222E", "#FFEBE9"),
+}
 
 
 def _jp(escaped: str) -> str:
@@ -165,6 +173,19 @@ def _mermaid_flow(lines: list[str]) -> str:
     return _oe("作業の流れ", children=items)
 
 
+def _alert(kind: str, lines: list[str]) -> str:
+    # GitHubのアラート（> [!TIP] など）を、種類ごとの色で塗った1セルの表にする。
+    label, color, shading = ALERTS[kind]
+    title = _oe(f"<span style='font-weight:bold;color:{color}'>{label}</span>")
+    return (
+        '<one:OE><one:Table bordersVisible="true">'
+        '<one:Columns><one:Column index="0" width="600.0" isLocked="true" /></one:Columns>'
+        f'<one:Row><one:Cell shadingColor="{shading}"><one:OEChildren>'
+        f"{title}{_convert_body(lines)}"
+        "</one:OEChildren></one:Cell></one:Row></one:Table></one:OE>"
+    )
+
+
 def _markdown_table(lines: list[str]) -> str:
     rows = []
     for line in lines:
@@ -216,6 +237,16 @@ def _convert_body(lines: list[str]) -> str:
             is_mermaid = line[3:].strip() == "mermaid"
             out.append(_mermaid_flow(body) if is_mermaid else _code_block(body))
             i = end + 1
+            continue
+        alert = re.match(r"^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$", line)
+        if alert:
+            flush_list()
+            end = i + 1
+            while end < len(lines) and lines[end].startswith(">"):
+                end += 1
+            body = [re.sub(r"^> ?", "", text) for text in lines[i + 1 : end]]
+            out.append(_alert(alert.group(1), body))
+            i = end
             continue
         if line.startswith("|"):
             flush_list()
