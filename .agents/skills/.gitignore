@@ -1,6 +1,8 @@
-# このリポジトリ固有の5 SkillだけをGit管理する。
+# このリポジトリ固有の6 SkillだけをGit管理する。
 *
 !.gitignore
+!bundle-markdown/
+!bundle-markdown/**
 !generate-prd/
 !generate-prd/**
 !generate-hld/
