@@ -12,12 +12,20 @@ the section.
 1. `main.py` parses each Markdown file with Pandoc, converts the syntax tree into
    page XML, and writes the XML files and `manifest.json` to a temporary directory.
 2. `main.py` runs `publish_onenote.ps1` with Windows PowerShell 5.1.
-3. `publish_onenote.ps1` opens or creates the notebook and the section with
-   `OpenHierarchy`.
-4. It deletes the existing pages, then adds each page with `CreateNewPage` and
-   `UpdatePageContent`.
-5. It deletes the existing output file and exports the section with `Publish`
-   (format `0`, OneNote). `Publish` cannot overwrite a file.
+3. `publish_onenote.ps1` opens or creates the notebook with `OpenHierarchy`.
+4. It opens the section, deletes it permanently, and creates it again.
+   Deleting only the pages keeps their history in the section file, which
+   grows with every run. Right after a notebook opens, its section list is
+   empty, so the script opens the section by name instead of searching the
+   list. While a section is still loading, OneNote returns
+   `hrNotYetSynchronized` (`0x8004201D`), and the script retries.
+5. It adds each page with `CreateNewPage` and `UpdatePageContent`.
+6. It saves the section with `SyncHierarchy`, waits until the section file in
+   the notebook folder has stopped changing for two seconds, and copies it to
+   the output file. The
+   section file of a local notebook is already a `.one` file. `Publish` with
+   format `0` is not used, because it can crash OneNote while the same export
+   from the OneNote menu still works.
 
 ## Element mapping
 
