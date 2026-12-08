@@ -24,7 +24,7 @@ Confirm the following before running the conversion.
   front matter `title` for the page title. Local images are read relative to
   the Markdown file.
 - The user agrees that the target section is overwritten. The script deletes
-  every page in the section, then creates the pages again.
+  the section permanently, then creates it and its pages again.
 
 If a condition is not met, do not run the script. Report the missing condition.
 
