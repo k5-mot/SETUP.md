@@ -77,6 +77,7 @@ the section.
 | Item | Value |
 | --- | --- |
 | Body, title, and headings | Yu Gothic |
+| List numbers | Yu Gothic, 11 pt. Without a font, OneNote shows the numbers in Verdana |
 | Code | Cascadia Code, 10 pt |
 | Japanese text in code | BIZ UDGothic. Cascadia Code has no Japanese glyphs, and OneNote would fall back to MS Mincho |
 | Emoji | Segoe UI Emoji, not bold. Bold emoji appear as boxes in PDF output |

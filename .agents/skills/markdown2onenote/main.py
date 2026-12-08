@@ -332,10 +332,11 @@ def _oe(
 
 def _number_xml(number_format: str, restart: int | None) -> str:
     # 番号はOneNoteが振るため、リストの最初の項目でだけ開始番号を指定する。
+    # フォントを指定しないと、OneNoteは番号をVerdanaで表示する。
     restart_attr = f' restartNumberingAt="{restart}"' if restart is not None else ""
     return (
         f'<one:List><one:Number numberSequence="0" numberFormat="{number_format}"'
-        f"{restart_attr} /></one:List>"
+        f' font="{BASE_FONT}" fontSize="11.0"{restart_attr} /></one:List>'
     )
 
 
