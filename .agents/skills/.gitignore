@@ -1,4 +1,4 @@
-# このリポジトリ固有の3 SkillだけをGit管理する。
+# このリポジトリ固有の5 SkillだけをGit管理する。
 *
 !.gitignore
 !generate-prd/
@@ -7,3 +7,10 @@
 !generate-hld/**
 !markdown2docx/
 !markdown2docx/**
+!markdown2onenote/
+!markdown2onenote/**
+!markdown2pptx/
+!markdown2pptx/**
+
+# Pythonの実行時に生成されるキャッシュはGit管理しない。
+__pycache__/
