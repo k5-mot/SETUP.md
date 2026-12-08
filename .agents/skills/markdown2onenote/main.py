@@ -4,14 +4,20 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import html
 import json
 import logging
 import re
+import struct
 import subprocess
 import tempfile
 import time
+from collections.abc import Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
+from urllib.parse import unquote
 
 LOGGER = logging.getLogger(__name__)
 PUBLISH_SCRIPT = Path(__file__).with_name("publish_onenote.ps1")
@@ -20,24 +26,97 @@ BASE_FONT = "Yu Gothic"
 CODE_FONT = "Cascadia Code"
 # Cascadia Codeは日本語の字形を持たず、OneNoteがMS明朝で代替表示するため、日本語には等幅のBIZ UDゴシックを指定する。
 CODE_JA_FONT = "BIZ UDGothic"
+# Yu Gothicは絵文字の字形を持たず、PDFで□になるため、絵文字には絵文字用のフォントを指定する。
+EMOJI_FONT = "Segoe UI Emoji"
+EMOJI = re.compile(
+    r"[\U0001F000-\U0001FAFF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]+"
+)
 
-# OneNote標準の見出しスタイル名（h1、h2）を使い、ナビゲーションで見出しとして扱わせる。
+# OneNote標準の見出しスタイル名（h1〜h5）を使い、ナビゲーションで見出しとして扱わせる。
+# 見出しの太字はスタイルでなく文字に付ける。スタイルの太字は絵文字にも掛かり、PDFで□になるため。
 STYLE_DEFS = f"""
 <one:QuickStyleDef index="0" name="PageTitle" fontColor="automatic" highlightColor="automatic" font="{BASE_FONT}" fontSize="20.0" spaceBefore="0.0" spaceAfter="0.0" />
 <one:QuickStyleDef index="1" name="p" fontColor="automatic" highlightColor="automatic" font="{BASE_FONT}" fontSize="11.0" spaceBefore="0.0" spaceAfter="0.0" />
-<one:QuickStyleDef index="2" name="h1" fontColor="#1E4E79" highlightColor="automatic" font="{BASE_FONT}" fontSize="16.0" bold="true" spaceBefore="0.8" spaceAfter="0.3" />
-<one:QuickStyleDef index="3" name="h2" fontColor="#2E75B5" highlightColor="automatic" font="{BASE_FONT}" fontSize="13.0" bold="true" spaceBefore="0.6" spaceAfter="0.2" />
+<one:QuickStyleDef index="2" name="h1" fontColor="#1E4E79" highlightColor="automatic" font="{BASE_FONT}" fontSize="16.0" spaceBefore="0.8" spaceAfter="0.3" />
+<one:QuickStyleDef index="3" name="h2" fontColor="#2E75B5" highlightColor="automatic" font="{BASE_FONT}" fontSize="13.0" spaceBefore="0.6" spaceAfter="0.2" />
 <one:QuickStyleDef index="4" name="code" fontColor="automatic" highlightColor="automatic" font="{CODE_FONT}" fontSize="10.0" spaceBefore="0.0" spaceAfter="0.0" />
+<one:QuickStyleDef index="5" name="h3" fontColor="#1E4E79" highlightColor="automatic" font="{BASE_FONT}" fontSize="12.0" spaceBefore="0.4" spaceAfter="0.1" />
+<one:QuickStyleDef index="6" name="h4" fontColor="#2E75B5" highlightColor="automatic" font="{BASE_FONT}" fontSize="11.0" spaceBefore="0.3" spaceAfter="0.1" />
+<one:QuickStyleDef index="7" name="h5" fontColor="#595959" highlightColor="automatic" font="{BASE_FONT}" fontSize="11.0" italic="true" spaceBefore="0.3" spaceAfter="0.1" />
 """
-STYLE_P, STYLE_H1, STYLE_H2, STYLE_CODE = 1, 2, 3, 4
+STYLE_P, STYLE_H1, STYLE_H2, STYLE_CODE, STYLE_H3, STYLE_H4, STYLE_H5 = range(1, 8)
+# ページタイトル以外のレベル1見出しは、レベル2見出しと同じ大きさで表示する。
+HEADING_STYLES = {
+    1: STYLE_H1,
+    2: STYLE_H1,
+    3: STYLE_H2,
+    4: STYLE_H3,
+    5: STYLE_H4,
+    6: STYLE_H5,
+}
 # GitHubのアラートの種類ごとの [表示名, 表示名の色, 背景色]。色はGitHubの表示に合わせ、絵文字はOneNoteやPDFで文字化けするため使わない。
 ALERTS = {
-    "NOTE": ("Note", "#0969DA", "#DDF4FF"),
-    "TIP": ("Tip", "#1A7F37", "#DAFBE1"),
-    "IMPORTANT": ("Important", "#8250DF", "#FBEFFF"),
-    "WARNING": ("Warning", "#9A6700", "#FFF8C5"),
-    "CAUTION": ("Caution", "#CF222E", "#FFEBE9"),
+    "note": ("Note", "#0969DA", "#DDF4FF"),
+    "tip": ("Tip", "#1A7F37", "#DAFBE1"),
+    "important": ("Important", "#8250DF", "#FBEFFF"),
+    "warning": ("Warning", "#9A6700", "#FFF8C5"),
+    "caution": ("Caution", "#CF222E", "#FFEBE9"),
 }
+BOLD = "<span style='font-weight:bold'>"
+CODE_STYLE = f"font-family:{CODE_FONT};background:#F2F2F2"
+INLINE_STYLES = {
+    "Emph": "font-style:italic",
+    "Strong": "font-weight:bold",
+    "Strikeout": "text-decoration:line-through",
+    "Underline": "text-decoration:underline",
+    "Superscript": "vertical-align:super",
+    "Subscript": "vertical-align:sub",
+}
+HTML_STYLES = {
+    "b": "font-weight:bold",
+    "strong": "font-weight:bold",
+    "i": "font-style:italic",
+    "em": "font-style:italic",
+    "s": "text-decoration:line-through",
+    "del": "text-decoration:line-through",
+    "strike": "text-decoration:line-through",
+    "u": "text-decoration:underline",
+    "ins": "text-decoration:underline",
+    "sup": "vertical-align:super",
+    "sub": "vertical-align:sub",
+    "mark": "background:yellow",
+    "kbd": CODE_STYLE,
+    "code": CODE_STYLE,
+}
+# GFMのtagfilterと同じく、これらのタグは無効化して文字のまま表示する。
+TAGFILTER = {
+    "title",
+    "textarea",
+    "style",
+    "xmp",
+    "iframe",
+    "noembed",
+    "noframes",
+    "script",
+    "plaintext",
+}
+ALIGNMENTS = {"AlignCenter": "center", "AlignRight": "right"}
+LINK_SCHEMES = ("http://", "https://", "mailto:")
+IMAGE_FORMATS = {".png": "png", ".jpg": "jpg", ".jpeg": "jpg", ".gif": "gif"}
+MAX_IMAGE_WIDTH = 560.0
+# 行内要素の変換結果に埋め込み、段落を複数のOEへ分ける位置を示す。
+LINE_BREAK = "\x01"
+IMAGE_MARK = "\x02"
+RULE = "<span style='color:#8C959F'>" + "─" * 40 + "</span>"
+
+# 見出しと段落は子要素を後から追加できるよう辞書で、表やコードはXMLの文字列で持つ。
+Node = dict[str, Any] | str
+
+
+@dataclass
+class _Page:
+    base_dir: Path
+    notes: list[list[dict[str, Any]]] = field(default_factory=list)
 
 
 def _jp(escaped: str) -> str:
@@ -48,93 +127,256 @@ def _jp(escaped: str) -> str:
     )
 
 
-def _inline(text: str) -> str:
-    tokens: list[str] = []
-
-    def keep(fragment: str) -> str:
-        tokens.append(fragment)
-        return f"\x00{len(tokens) - 1}\x00"
-
-    def code(match: re.Match[str]) -> str:
-        escaped = _jp(html.escape(match.group(1), quote=False))
-        return keep(
-            f"<span style='font-family:{CODE_FONT};background:#F2F2F2'>{escaped}</span>"
-        )
-
-    def link(match: re.Match[str]) -> str:
-        label, url = match.group(1), match.group(2)
-        # 文書内や他の手順書へのリンクはOneNoteでは辿れないため、文字列だけを残す。
-        if not url.startswith(("http://", "https://")):
-            return label
-        return keep(f'<a href="{html.escape(url)}">') + label + keep("</a>")
-
-    text = re.sub(r"`([^`]+)`", code, text)
-    text = re.sub(r"\[((?:[^\[\]]|\x00\d+\x00)+)\]\(([^)\s]+)\)", link, text)
-    text = html.escape(text, quote=False)
-    text = re.sub(r"\*\*(.+?)\*\*", r"<span style='font-weight:bold'>\1</span>", text)
-    return re.sub(r"\x00(\d+)\x00", lambda m: tokens[int(m.group(1))], text)
-
-
 def _cdata(fragment: str) -> str:
     return "<![CDATA[" + fragment.replace("]]>", "]]]]><![CDATA[>") + "]]>"
 
 
+def _text(raw: str) -> str:
+    # 和文どうしの改行は空白を入れずにつなぎ、それ以外の改行は空白にする。
+    raw = re.sub(r"(?<=[^\x00-\x7F])\n(?=[^\x00-\x7F])", "", raw).replace("\n", " ")
+    escaped = html.escape(raw, quote=False)
+    # PandocはGitHubが対応するチルダ1つの取消線を解釈しないため、ここで変換する。
+    escaped = re.sub(
+        r"(?<!~)~([^\s~](?:[^~]*[^\s~])?)~(?!~)",
+        r"<span style='text-decoration:line-through'>\1</span>",
+        escaped,
+    )
+    # 太字のSegoe UI EmojiはPDFで□になるため、見出しの中でも標準の太さにする。
+    return EMOJI.sub(
+        lambda m: (
+            f"<span style='font-family:\"{EMOJI_FONT}\";font-weight:normal'>"
+            f"{m.group()}</span>"
+        ),
+        escaped,
+    )
+
+
+def _code_span(code: str) -> str:
+    return f"<span style='{CODE_STYLE}'>{_jp(html.escape(code, quote=False))}</span>"
+
+
+def _strings(node: Any) -> Iterator[str]:
+    if isinstance(node, list):
+        for child in node:
+            yield from _strings(child)
+    elif isinstance(node, dict):
+        kind = node.get("t")
+        if kind == "Str":
+            yield node["c"]
+        elif kind in ("Space", "SoftBreak", "LineBreak"):
+            yield " "
+        elif kind in ("Code", "Math"):
+            yield node["c"][1]
+        elif "c" in node:
+            yield from _strings(node["c"])
+
+
+def _raw_html(raw: str) -> str:
+    out = []
+    for part in re.split(r"(<[^>]+>)", re.sub(r"<!--.*?-->", "", raw, flags=re.DOTALL)):
+        tag = re.fullmatch(r"<(/?)([A-Za-z][\w-]*)[^>]*>", part)
+        if not tag:
+            out.append(_text(html.unescape(part)))
+            continue
+        closing, name = tag.group(1), tag.group(2).lower()
+        if name in TAGFILTER:
+            out.append(html.escape(part, quote=False))
+        elif name == "br":
+            out.append(LINE_BREAK)
+        elif name in HTML_STYLES:
+            out.append("</span>" if closing else f"<span style='{HTML_STYLES[name]}'>")
+        elif name == "summary":
+            # 折りたたみはOneNoteで再現できないため、本文を展開した状態の見出しにする。
+            out.append("</span>" if closing else f"{BOLD}▼ ")
+        # その他のタグ（details、divなど）は取り除き、中の文字だけを残す。
+    return "".join(out)
+
+
+def _image_size(data: bytes) -> tuple[int, int]:
+    if data.startswith(b"\x89PNG"):
+        return struct.unpack(">II", data[16:24])
+    if data.startswith(b"GIF"):
+        return struct.unpack("<HH", data[6:10])
+    # JPEGはフレームヘッダ（SOFn）のマーカーを探して大きさを読む。
+    i = 2
+    while i + 9 < len(data):
+        marker, length = data[i + 1], struct.unpack(">H", data[i + 2 : i + 4])[0]
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+            height, width = struct.unpack(">HH", data[i + 5 : i + 9])
+            return width, height
+        i += 2 + length
+    raise ValueError("JPEGの大きさを読み取れません")
+
+
+def _image(url: str, page: _Page) -> str | None:
+    """ローカルのPNG、JPEG、GIFを埋め込んだOEを返す。埋め込めない画像はNoneを返す。"""
+    path = page.base_dir / unquote(url)
+    image_format = IMAGE_FORMATS.get(path.suffix.lower())
+    if "://" in url or image_format is None:
+        return None
+    data = path.read_bytes()
+    width, height = _image_size(data)
+    # 画素数をポイントに換算（96dpi）し、ページの幅に収まるよう縮める。
+    scale = min(0.75, MAX_IMAGE_WIDTH / width)
+    return (
+        f'<one:OE><one:Image format="{image_format}">'
+        f'<one:Size width="{width * scale:.1f}" height="{height * scale:.1f}" isSetByUser="true" />'
+        f"<one:Data>{base64.b64encode(data).decode('ascii')}</one:Data>"
+        "</one:Image></one:OE>"
+    )
+
+
+def _inlines(items: list[dict[str, Any]], page: _Page, images: list[str]) -> str:
+    out: list[str] = []
+    text: list[str] = []
+
+    def flush() -> None:
+        if text:
+            out.append(_text("".join(text)))
+            text.clear()
+
+    for item in items:
+        kind, content = item["t"], item.get("c")
+        if kind == "Str":
+            text.append(content)
+            continue
+        if kind == "Space":
+            text.append(" ")
+            continue
+        if kind == "SoftBreak":
+            text.append("\n")
+            continue
+        flush()
+        if kind == "LineBreak":
+            out.append(LINE_BREAK)
+        elif kind in INLINE_STYLES:
+            inner = _inlines(content, page, images)
+            out.append(f"<span style='{INLINE_STYLES[kind]}'>{inner}</span>")
+        elif kind in ("Code", "Math"):
+            # OneNoteは数式のTeXを描画できないため、TeXのままコードとして表示する。
+            out.append(_code_span(content[1]))
+        elif kind == "Link":
+            label, url = _inlines(content[1], page, images), content[2][0]
+            # 文書内や他の手順書へのリンクはOneNoteでは辿れないため、文字列だけを残す。
+            if url.startswith(LINK_SCHEMES):
+                label = f'<a href="{html.escape(url)}">{label}</a>'
+            out.append(label)
+        elif kind == "Image":
+            url = content[2][0]
+            xml = _image(url, page)
+            if xml:
+                out.append(f"{IMAGE_MARK}{len(images)}{IMAGE_MARK}")
+                images.append(xml)
+            else:
+                label = html.escape("".join(_strings(content[1])) or url, quote=False)
+                if url.startswith(LINK_SCHEMES):
+                    label = f'<a href="{html.escape(url)}">{label}</a>'
+                out.append(label)
+        elif kind == "Note":
+            page.notes.append(content)
+            out.append(f"<span style='vertical-align:super'>[{len(page.notes)}]</span>")
+        elif kind == "RawInline":
+            out.append(_raw_html(content[1]) if content[0] == "html" else "")
+        elif kind == "Quoted":
+            left, right = "“”" if content[0]["t"] == "DoubleQuote" else "‘’"
+            out.append(left + _inlines(content[1], page, images) + right)
+        elif kind == "SmallCaps":
+            out.append(_inlines(content, page, images))
+        elif kind in ("Span", "Cite"):
+            out.append(_inlines(content[1], page, images))
+        else:
+            raise ValueError(f"未対応の行内要素です: {kind}")
+    flush()
+    return "".join(out)
+
+
+def _paragraph(
+    items: list[dict[str, Any]], style: int, page: _Page, align: str | None = None
+) -> list[Node]:
+    images: list[str] = []
+    fragment = _inlines(items, page, images)
+    nodes: list[Node] = []
+    # OneNoteは段落の中に画像や改行を置けないため、その位置でOEを分ける。
+    for part in re.split(f"({IMAGE_MARK}\\d+{IMAGE_MARK})", fragment):
+        image = re.fullmatch(f"{IMAGE_MARK}(\\d+){IMAGE_MARK}", part)
+        if image:
+            nodes.append(images[int(image.group(1))])
+            continue
+        for line in part.split(LINE_BREAK):
+            if line.strip():
+                nodes.append(
+                    {
+                        "html": line.strip(),
+                        "style": style,
+                        "children": [],
+                        "align": align,
+                    }
+                )
+    return nodes
+
+
 def _oe(
-    fragment: str, style: int = STYLE_P, children: str = "", bullet: bool = False
+    fragment: str,
+    style: int = STYLE_P,
+    children: str = "",
+    bullet: bool = False,
+    align: str | None = None,
 ) -> str:
+    align_attr = f' alignment="{align}"' if align else ""
     bullet_xml = '<one:List><one:Bullet bullet="2" /></one:List>' if bullet else ""
     child_xml = f"<one:OEChildren>{children}</one:OEChildren>" if children else ""
     return (
-        f'<one:OE quickStyleIndex="{style}">{bullet_xml}'
+        f'<one:OE quickStyleIndex="{style}"{align_attr}>{bullet_xml}'
         f"<one:T>{_cdata(fragment)}</one:T>{child_xml}</one:OE>"
     )
 
 
-def _table(
-    rows: list[list[list[str]]],
-    widths: list[float],
-    header: bool,
-    shading: str | None = None,
-    style: int = STYLE_P,
-) -> str:
+def _render(nodes: list[Node]) -> str:
+    return "".join(
+        node
+        if isinstance(node, str)
+        else _oe(
+            node["html"],
+            node["style"],
+            "".join(node["children"]),
+            align=node.get("align"),
+        )
+        for node in nodes
+    )
+
+
+def _table(rows: list[tuple[list[str], str | None]], widths: list[float]) -> str:
     columns = "".join(
         f'<one:Column index="{i}" width="{w}" isLocked="true" />'
         for i, w in enumerate(widths)
     )
-    xml_rows = []
-    for r, row in enumerate(rows):
-        is_header = header and r == 0
-        shade = shading or ("#DEEAF6" if is_header else None)
-        shade_attr = f' shadingColor="{shade}"' if shade else ""
-        cells = []
-        for lines in row:
-            content = "".join(
-                _oe(
-                    f"<span style='font-weight:bold'>{line}</span>"
-                    if is_header
-                    else line,
-                    style,
-                )
-                for line in lines
-            )
-            cells.append(
-                f"<one:Cell{shade_attr}><one:OEChildren>{content}"
-                "</one:OEChildren></one:Cell>"
-            )
-        xml_rows.append("<one:Row>" + "".join(cells) + "</one:Row>")
+    xml_rows = "".join(
+        "<one:Row>"
+        + "".join(
+            f"<one:Cell{f' shadingColor="{shading}"' if shading else ''}>"
+            f"<one:OEChildren>{cell or _oe('')}</one:OEChildren></one:Cell>"
+            for cell in cells
+        )
+        + "</one:Row>"
+        for cells, shading in rows
+    )
     return (
         '<one:OE><one:Table bordersVisible="true">'
-        f"<one:Columns>{columns}</one:Columns>{''.join(xml_rows)}</one:Table></one:OE>"
+        f"<one:Columns>{columns}</one:Columns>{xml_rows}</one:Table></one:OE>"
     )
+
+
+def _box(content: str, width: float, shading: str) -> str:
+    return _table([([content], shading)], [width])
 
 
 def _code_block(lines: list[str]) -> str:
     # インデントは通常の空白のまま渡す。&nbsp;にすると行の高さが広がり、コピーした
     # コードにも通常の空白以外の文字が混ざるため。
-    rendered = [_jp(html.escape(line, quote=False)) for line in lines or [""]]
-    return _table(
-        [[rendered]], [560.0], header=False, shading="#F2F2F2", style=STYLE_CODE
+    rendered = "".join(
+        _oe(_jp(html.escape(line, quote=False)), STYLE_CODE) for line in lines or [""]
     )
+    return _box(rendered, 560.0, "#F2F2F2")
 
 
 def _mermaid_flow(lines: list[str]) -> str:
@@ -168,187 +410,186 @@ def _mermaid_flow(lines: list[str]) -> str:
     return _oe("作業の流れ", children=items)
 
 
-def _alert(kind: str, lines: list[str]) -> str:
+def _alert(kind: str, blocks: list[dict[str, Any]], page: _Page) -> str:
     # GitHubのアラート（> [!TIP] など）を、種類ごとの色で塗った1セルの表にする。
     label, color, shading = ALERTS[kind]
     title = _oe(f"<span style='font-weight:bold;color:{color}'>{label}</span>")
-    return (
-        '<one:OE><one:Table bordersVisible="true">'
-        '<one:Columns><one:Column index="0" width="600.0" isLocked="true" /></one:Columns>'
-        f'<one:Row><one:Cell shadingColor="{shading}"><one:OEChildren>'
-        f"{title}{_convert_body(lines)}"
-        "</one:OEChildren></one:Cell></one:Row></one:Table></one:OE>"
-    )
+    return _box(title + _render(_blocks(blocks, page)), 600.0, shading)
 
 
-def _markdown_table(lines: list[str]) -> str:
-    rows = []
-    for line in lines:
-        cells = [cell.strip() for cell in line.strip().split("|")[1:-1]]
-        if not all(re.fullmatch(r":?-+:?", cell) for cell in cells):
-            rows.append([[_inline(cell)] for cell in cells])
-    weights = [max(len(row[k][0]) for row in rows) for k in range(len(rows[0]))]
-    total = sum(weights) or 1
-    widths = [max(80.0, round(620.0 * w / total, 1)) for w in weights]
-    return _table(rows, widths, header=True)
+def _list_items(
+    items: list[list[dict[str, Any]]], page: _Page, ordered: list[Any] | None = None
+) -> list[str]:
+    start, delim = (ordered[0], ordered[2]["t"]) if ordered else (0, "")
+    xml = []
+    for n, blocks in enumerate(items, start):
+        nodes = _blocks(blocks, page)
+        text, children = "", []
+        # 項目の最初の段落を行頭記号の行にし、後続のブロックはその子要素にする。
+        if nodes and isinstance(nodes[0], dict) and blocks[0]["t"] in ("Plain", "Para"):
+            head = nodes.pop(0)
+            text, children = head["html"], head["children"]
+        if ordered:
+            marker = {"OneParen": f"{n})", "TwoParens": f"({n})"}.get(delim, f"{n}.")
+            text = f"{marker} {text}"
+        xml.append(
+            _oe(text, children="".join(children) + _render(nodes), bullet=not ordered)
+        )
+    return xml
 
 
-def _list_level(indent: int) -> int:
-    if indent < 2:
-        return 0
-    return 1 if indent < 5 else 2
+def _table_block(content: list[Any], page: _Page) -> str:
+    _, _, colspecs, head, bodies, foot = content
+    aligns = [ALIGNMENTS.get(spec[0]["t"]) for spec in colspecs]
+    rows = [(row, True) for row in head[1]]
+    for body in bodies:
+        rows += [(row, False) for row in body[2] + body[3]]
+    rows += [(row, False) for row in foot[1]]
+    weights = [1] * len(colspecs)
+    xml_rows = []
+    for row, is_header in rows:
+        cells = []
+        for k, cell in enumerate(row[1]):
+            nodes = _blocks(cell[4], page)
+            for node in nodes:
+                if isinstance(node, dict):
+                    node["align"] = aligns[k]
+                    if is_header:
+                        node["html"] = f"{BOLD}{node['html']}</span>"
+            text = "".join(_strings(cell[4]))
+            weights[k] = max(weights[k], sum(2 if ord(ch) > 0x7F else 1 for ch in text))
+            cells.append(_render(nodes))
+        xml_rows.append((cells, "#DEEAF6" if is_header else None))
+    total = sum(weights)
+    return _table(xml_rows, [max(80.0, round(620.0 * w / total, 1)) for w in weights])
 
 
-def _convert_body(lines: list[str]) -> str:
-    # 見出しと段落は子要素を持てるよう [本文, スタイル, 子要素] で、表やコードはXMLで持つ。
-    out: list[tuple[str, int, list[str]] | str] = []
-    # 入れ子のリストを [階層, 本文, 子要素, 箇条書きか] の形で積む。
-    stack: list[tuple[int, list[str], list[str], bool]] = []
+def _raw_block(raw: str, page: _Page) -> list[Node]:
+    align = re.search(r"align=[\"']?(center|right)", raw)
+    fragment = LINE_BREAK.join(_raw_html(line) for line in raw.splitlines())
+    return [
+        {
+            "html": line.strip(),
+            "style": STYLE_P,
+            "children": [],
+            "align": align.group(1) if align else None,
+        }
+        for line in fragment.split(LINE_BREAK)
+        if line.strip()
+    ]
 
-    def pop_list() -> None:
-        _, text, children, bullet = stack.pop()
-        xml = _oe(text[0], children="".join(children), bullet=bullet)
-        if stack:
-            stack[-1][2].append(xml)
-        elif out and isinstance(out[-1], tuple):
-            # OneNoteは行頭記号を本文の開始位置より左に置くため、直前の見出しや段落の子要素にして開始位置をそろえる。
-            out[-1][2].append(xml)
-        else:
-            out.append(xml)
 
-    def flush_list() -> None:
-        while stack:
-            pop_list()
-
-    def close_deeper(indent: int) -> bool:
-        # 字下げしたブロックを入れる箇条書きだけを残し、それより深い箇条書きを閉じる。
-        level = _list_level(indent)
-        while stack and stack[-1][0] >= level:
-            pop_list()
-        return bool(stack)
-
-    i = 0
-    previous_blank = False
-    while i < len(lines):
-        line = lines[i]
-        fence = re.match(r"^(\s*)```(.*)$", line)
-        if fence:
-            indent = len(fence.group(1))
-            end = i + 1
-            while not lines[end].lstrip().startswith("```"):
-                end += 1
-            # 箇条書きの中のコードブロックは、箇条書きの字下げを除いてから変換する。
-            body = [
-                text[indent:] if not text[:indent].strip() else text.lstrip()
-                for text in lines[i + 1 : end]
-            ]
-            is_mermaid = fence.group(2).strip() == "mermaid"
-            xml = _mermaid_flow(body) if is_mermaid else _code_block(body)
-            if indent and close_deeper(indent):
-                stack[-1][2].append(xml)
+def _blocks(blocks: list[dict[str, Any]], page: _Page) -> list[Node]:
+    out: list[Node] = []
+    for block in blocks:
+        kind, content = block["t"], block.get("c")
+        if kind in ("Para", "Plain"):
+            math = content[0] if len(content) == 1 else {}
+            if math.get("t") == "Math" and math["c"][0]["t"] == "DisplayMath":
+                out.append(_code_block(math["c"][1].strip("\n").split("\n")))
             else:
-                flush_list()
-                out.append(xml)
-            i = end + 1
-            previous_blank = False
-            continue
-        if not line.strip():
-            # 空行で箇条書きを閉じず、後続の行が字下げされているかで判断する。
-            previous_blank = True
-            i += 1
-            continue
-        # 空行の後の字下げした段落は、箇条書きの子要素の段落にする。
-        if (
-            stack
-            and line.startswith("   ")
-            and previous_blank
-            and close_deeper(len(line) - len(line.lstrip()))
-        ):
-            stack[-1][2].append(_oe(_inline(line.strip())))
-            i += 1
-            previous_blank = False
-            continue
-        previous_blank = False
-        alert = re.match(r"^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$", line)
-        if alert:
-            flush_list()
-            end = i + 1
-            while end < len(lines) and lines[end].startswith(">"):
-                end += 1
-            body = [re.sub(r"^> ?", "", text) for text in lines[i + 1 : end]]
-            out.append(_alert(alert.group(1), body))
-            i = end
-            continue
-        if line.startswith("|"):
-            flush_list()
-            end = i
-            while end < len(lines) and lines[end].startswith("|"):
-                end += 1
-            out.append(_markdown_table(lines[i:end]))
-            i = end
-            continue
-        heading = re.match(r"^(#{2,3})\s+(.*)$", line)
-        if heading:
-            flush_list()
-            style = STYLE_H1 if heading.group(1) == "##" else STYLE_H2
-            out.append((_inline(heading.group(2)), style, []))
-            i += 1
-            continue
-        item = re.match(r"^(\s*)([-*]|\d+\.)\s+(.*)$", line)
-        if item:
-            level = _list_level(len(item.group(1)))
-            while stack and stack[-1][0] >= level:
-                pop_list()
-            marker = item.group(2)
-            numbered = marker[0].isdigit()
-            text = (f"{marker} " if numbered else "") + _inline(item.group(3))
-            stack.append((level, [text], [], not numbered))
-            i += 1
-            continue
-        if stack and line.startswith("   ") and line.strip():
-            stack[-1][1][0] += " " + _inline(line.strip())
-            i += 1
-            continue
-        flush_list()
-        if line.strip() and not line.startswith("<!--"):
-            text = line.lstrip("> ") if line.startswith(">") else line
-            out.append((_inline(text), STYLE_P, []))
-        i += 1
-    flush_list()
-    return "".join(
-        item if isinstance(item, str) else _oe(item[0], item[1], "".join(item[2]))
-        for item in out
+                out += _paragraph(content, STYLE_P, page)
+        elif kind == "Header":
+            for node in _paragraph(content[2], HEADING_STYLES[content[0]], page):
+                if isinstance(node, dict):
+                    node["html"] = f"{BOLD}{node['html']}</span>"
+                out.append(node)
+        elif kind == "CodeBlock":
+            attr, code = content
+            if "mermaid" in attr[1]:
+                out.append(_mermaid_flow(code.splitlines()))
+            else:
+                out.append(_code_block(code.split("\n")))
+        elif kind in ("BulletList", "OrderedList"):
+            xml = (
+                _list_items(content, page)
+                if kind == "BulletList"
+                else _list_items(content[1], page, content[0])
+            )
+            # OneNoteは行頭記号を本文の開始位置より左に置くため、直前の見出しや段落の子要素にして
+            # 開始位置をそろえる。直前が表やコードのときは、空の段落を親にする。
+            if not out or not isinstance(out[-1], dict):
+                out.append({"html": "", "style": STYLE_P, "children": []})
+            out[-1]["children"] += xml
+        elif kind == "BlockQuote":
+            out.append(_box(_render(_blocks(content, page)), 600.0, "#F6F8FA"))
+        elif kind == "Div":
+            classes, children = content[0][1], content[1]
+            if classes and classes[0] in ALERTS:
+                out.append(_alert(classes[0], children[1:], page))
+            else:
+                out += _blocks(children, page)
+        elif kind == "HorizontalRule":
+            out.append(_oe(RULE))
+        elif kind == "Table":
+            out.append(_table_block(content, page))
+        elif kind == "RawBlock":
+            if content[0] == "html":
+                out += _raw_block(content[1], page)
+        else:
+            raise ValueError(f"未対応のブロック要素です: {kind}")
+    return out
+
+
+def _footnotes(page: _Page) -> list[Node]:
+    nodes: list[Node] = [
+        {"html": f"{BOLD}脚注</span>", "style": STYLE_H1, "children": []}
+    ]
+    n = 0
+    # 脚注の中の脚注は変換中にpage.notesへ追加されるため、末尾まで順に処理する。
+    while n < len(page.notes):
+        note = _blocks(page.notes[n], page)
+        n += 1
+        if note and isinstance(note[0], dict):
+            note[0]["html"] = f"[{n}] {note[0]['html']}"
+        else:
+            note.insert(0, {"html": f"[{n}]", "style": STYLE_P, "children": []})
+        nodes += note
+    return nodes
+
+
+def _parse(markdown: str) -> dict[str, Any]:
+    result = subprocess.run(
+        ["pandoc", "--from", "gfm", "--to", "json"],
+        input=markdown.encode("utf-8"),
+        stdout=subprocess.PIPE,
+        check=True,
     )
+    return json.loads(result.stdout.decode("utf-8"))
 
 
-def _sections(markdown: str) -> tuple[str, list[str]]:
-    """H1をページタイトルにし、目次を除いた本文の行を返す。"""
-    title = ""
-    body: list[str] = []
-    in_fence = False
-    skipping = False
-    for line in markdown.splitlines():
-        if line.lstrip().startswith("```"):
-            in_fence = not in_fence
-        if not in_fence and line.startswith("# "):
-            title = line[2:].strip()
-            continue
-        if not in_fence and line.startswith("## "):
-            # 目次のリンクはOneNoteでは辿れないため、ページのナビゲーションに任せる。
-            skipping = "目次" in line
-        if not skipping:
-            body.append(line)
-    return title, body
+def page_xml(markdown: str, base_dir: Path) -> tuple[str, str]:
+    """MarkdownからOneNoteのページタイトルとページXMLを作る。画像はbase_dirから読む。"""
+    document = _parse(markdown)
+    title = None
+    body = []
+    skip_level = 0
+    for block in document["blocks"]:
+        if block["t"] == "Header":
+            level, _, items = block["c"]
+            text = "".join(_strings(items))
+            if title is None and level == 1:
+                title = text
+                continue
+            if not skip_level or level <= skip_level:
+                # 目次のリンクはOneNoteでは辿れないため、ページのナビゲーションに任せる。
+                skip_level = level if "目次" in text else 0
+        if not skip_level:
+            body.append(block)
+    if title is None:
+        if "title" not in document["meta"]:
+            raise ValueError("ページタイトルにするレベル1の見出しがありません")
+        title = "".join(_strings(document["meta"]["title"]))
 
-
-def page_xml(markdown: str) -> tuple[str, str]:
-    """MarkdownからOneNoteのページタイトルとページXMLを作る。"""
-    title, body = _sections(markdown)
+    page = _Page(base_dir)
+    nodes = _blocks(body, page)
+    if page.notes:
+        nodes += _footnotes(page)
     xml = (
         f'<one:Page xmlns:one="{NS}" ID="__PAGE_ID__">{STYLE_DEFS}'
         f'<one:Title><one:OE quickStyleIndex="0"><one:T>'
-        f"{_cdata(html.escape(title, quote=False))}</one:T></one:OE></one:Title>"
-        f"<one:Outline><one:OEChildren>{_convert_body(body)}</one:OEChildren>"
+        f"{_cdata(_text(title))}</one:T></one:OE></one:Title>"
+        f"<one:Outline><one:OEChildren>{_render(nodes)}</one:OEChildren>"
         "</one:Outline></one:Page>"
     )
     return title, xml
@@ -373,7 +614,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as temp:
         manifest = []
         for n, path in enumerate(args.markdown, 1):
-            title, xml = page_xml(path.read_text(encoding="utf-8"))
+            title, xml = page_xml(path.read_text(encoding="utf-8"), path.parent)
             page_file = Path(temp) / f"{n:02d}.xml"
             page_file.write_text(xml, encoding="utf-8")
             manifest.append({"title": title, "file": str(page_file)})

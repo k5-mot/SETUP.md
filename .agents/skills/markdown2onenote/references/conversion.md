@@ -2,14 +2,15 @@
 
 # Conversion rules
 
-`main.py` builds OneNote page XML (schema 2013) from Markdown.
+`main.py` parses GitHub Flavored Markdown with Pandoc (`pandoc --from gfm --to json`)
+and builds OneNote page XML (schema 2013) from the syntax tree.
 `publish_onenote.ps1` registers the pages through the OneNote COM API and exports
 the section.
 
 ## Processing flow
 
-1. `main.py` converts each Markdown file into page XML and writes the XML files
-   and `manifest.json` to a temporary directory.
+1. `main.py` parses each Markdown file with Pandoc, converts the syntax tree into
+   page XML, and writes the XML files and `manifest.json` to a temporary directory.
 2. `main.py` runs `publish_onenote.ps1` with Windows PowerShell 5.1.
 3. `publish_onenote.ps1` opens or creates the notebook and the section with
    `OpenHierarchy`.
@@ -20,28 +21,56 @@ the section.
 
 ## Element mapping
 
+[The GFM sample](../tests/sample.md) contains every element below.
+
+### Blocks
+
 | Markdown | OneNote |
 | --- | --- |
-| Level-1 heading (`#`) | Page title. Only the last level-1 heading is used |
-| Level-2 heading (`##`) | Paragraph with the built-in `h1` style |
-| Level-3 heading (`###`) | Paragraph with the built-in `h2` style |
-| Level-2 section whose heading contains `目次` | Removed. OneNote cannot follow the links, so readers use the page navigation |
-| Paragraph and `>` quote | Paragraph. The `>` marker is removed |
-| `-`, `*` and `1.` lists | Bullets for `-` and `*`. Numbered items keep the number as text |
-| Top-level list | Nested one level under the preceding heading or paragraph, so the bullet does not stick out to the left of the heading |
-| Code block or paragraph indented under a list item | Child of the list item. A blank line inside a list does not end the list |
-| Table | OneNote table with borders. The header row is bold on `#DEEAF6` |
-| Fenced code block | One-cell table on `#F2F2F2` in the code style |
+| First level-1 heading | Page title. Without one, the front matter `title` is used |
+| Other level-1 and level-2 headings | Paragraph with the built-in `h1` style |
+| Level-3 to level-6 headings | Paragraphs with the built-in `h2` to `h5` styles |
+| Section whose heading contains `目次` | Removed up to the next heading of the same or higher level. OneNote cannot follow the links, so readers use the page navigation |
+| Paragraph | Paragraph. Lines joined by a soft break become one paragraph. Japanese lines are joined without a space |
+| Hard line break (two spaces, `\` or `<br>`) | New paragraph |
+| Thematic break (`***`, `---`, `___`) | Gray line of box-drawing characters |
+| Bullet list (`-`, `*`, `+`) | Bullets |
+| Ordered list (`1.`, `1)`) | Paragraphs that keep the number and delimiter as text, starting from the first number |
+| Task list item | Bullet with `☐` or `☒` |
+| List | Nested one level under the preceding heading or paragraph, so the bullet does not stick out to the left of the heading. After a table or a code block, an empty paragraph is the parent |
+| Second and later blocks in a list item | Children of the list item |
+| Block quote | One-cell table on `#F6F8FA`. Nested quotes become nested tables |
+| GFM alert (`> [!NOTE]` and others) | One-cell table filled with the color of the alert type. The body is converted with the same rules |
+| Fenced and indented code block | One-cell table on `#F2F2F2` in the code style |
 | Fenced `mermaid` block | Numbered list titled `作業の流れ`. Nodes are listed in order of appearance, prefixed with the `subgraph` label |
-| GFM alert (`> [!NOTE]` and others) | One-cell table filled with the color of the alert type. The body is converted with the same rules, so a code block becomes a nested table |
-| Inline code | Code font on `#F2F2F2` |
-| `**bold**` | Bold |
-| `http` and `https` links | Hyperlinks |
-| Relative and anchor links | Plain text. They do not resolve inside OneNote |
-| HTML comment line (`<!--`) | Removed |
+| Display math (`$$` and fenced `math`) | Code block with the TeX source. OneNote cannot render TeX |
+| Table | OneNote table with borders. The header row is bold on `#DEEAF6`. Column alignment is kept. Column widths follow the text length |
+| Local PNG, JPEG, or GIF image | Embedded image, scaled to at most 560 pt wide. An image inside a paragraph splits the paragraph |
+| Remote or other image | Link or text with the alt text |
+| HTML block | Tags removed and the text kept. `<summary>` becomes a bold line starting with `▼`. `align="center"` and `align="right"` set the paragraph alignment |
+| HTML comment | Removed |
+| Footnote definition | Listed under a `脚注` heading at the end of the page |
 
-Other GFM syntax, such as images, footnotes, task lists, and nested quotes, is
-not converted and appears as plain text.
+### Inline
+
+| Markdown | OneNote |
+| --- | --- |
+| `*italic*` and `_italic_` | Italic |
+| `**bold**` and `__bold__` | Bold |
+| `~~strike~~` and `~strike~` | Strikethrough. Pandoc does not parse the single-tilde form, so the converter handles it |
+| Inline code and inline math | Code font on `#F2F2F2` |
+| `http`, `https`, and `mailto` links, including autolinks and reference links | Hyperlinks |
+| Relative and anchor links | Plain text. They do not resolve inside OneNote |
+| `<kbd>`, `<code>` | Code font on `#F2F2F2` |
+| `<sub>`, `<sup>` | Subscript, superscript |
+| `<ins>`, `<u>` | Underline |
+| `<mark>` | Yellow highlight |
+| `<b>`, `<strong>`, `<i>`, `<em>`, `<s>`, `<del>` | Bold, italic, or strikethrough |
+| Tags that GFM filters (`<script>` and others) | Shown as text |
+| Other HTML tags | Removed |
+| Footnote reference | Superscript `[n]` |
+| Emoji and emoji shortcodes | Emoji in Segoe UI Emoji |
+| Backslash escapes and character references | The character itself |
 
 ## Styles
 
@@ -50,10 +79,17 @@ not converted and appears as plain text.
 | Body, title, and headings | Yu Gothic |
 | Code | Cascadia Code, 10 pt |
 | Japanese text in code | BIZ UDGothic. Cascadia Code has no Japanese glyphs, and OneNote would fall back to MS Mincho |
+| Emoji | Segoe UI Emoji, not bold. Bold emoji appear as boxes in PDF output |
 | Page title | 20 pt |
 | Body | 11 pt |
 | `h1` | 16 pt, bold, `#1E4E79` |
 | `h2` | 13 pt, bold, `#2E75B5` |
+| `h3` | 12 pt, bold, `#1E4E79` |
+| `h4` | 11 pt, bold, `#2E75B5` |
+| `h5` | 11 pt, bold italic, `#595959` |
+
+Heading styles do not set bold. The converter makes the heading text bold
+instead, so that emoji in the heading stay regular weight.
 
 Alert label color and fill follow the GitHub colors. Labels are text only,
 because emoji render as boxes in OneNote and in PDF output.
@@ -68,6 +104,13 @@ because emoji render as boxes in OneNote and in PDF output.
 
 ## Known limitations
 
+- `<details>` cannot fold in OneNote. The body is always shown.
+- Mentions (`@user`), issue references (`#1`), and commit hashes stay plain
+  text. They need a GitHub repository to resolve.
+- Extended autolinks need a space or the start of a line before them, as the
+  GFM specification says. A URL right after `：` is not linked.
+- In PDF output, emoji in the page title appear as boxes. OneNote stores
+  them correctly.
 - Code indentation is passed as plain spaces. OneNote keeps them, while
   `&nbsp;` makes indented lines taller and adds non-space characters to
   copied code.
@@ -80,4 +123,6 @@ because emoji render as boxes in OneNote and in PDF output.
 - [OneNote 2013 developer reference](https://learn.microsoft.com/en-us/office/client-developer/onenote/onenote-home)
 - [Application interface (OneNote)](https://learn.microsoft.com/en-us/office/client-developer/onenote/application-interface-onenote)
 - [OneNote XML schema reference](https://learn.microsoft.com/en-us/office/client-developer/onenote/onenote-developer-reference)
+- [GitHub Flavored Markdown Spec](https://github.github.com/gfm/)
+- [Pandoc User's Guide](https://pandoc.org/MANUAL.html)
 - [Basic writing and formatting syntax - Alerts - GitHub Docs](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts)
