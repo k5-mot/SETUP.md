@@ -16,8 +16,11 @@ the section.
    `OpenHierarchy`.
 4. It deletes the existing pages, then adds each page with `CreateNewPage` and
    `UpdatePageContent`.
-5. It deletes the existing output file and exports the section with `Publish`
-   (format `0`, OneNote). `Publish` cannot overwrite a file.
+5. It saves the section with `SyncHierarchy`, waits until the section file in
+   the notebook folder is updated, and copies it to the output file. The
+   section file of a local notebook is already a `.one` file. `Publish` with
+   format `0` is not used, because it can crash OneNote while the same export
+   from the OneNote menu still works.
 
 ## Element mapping
 

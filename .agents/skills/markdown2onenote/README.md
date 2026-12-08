@@ -144,7 +144,8 @@ Markdown 1ファイルが1ページになる。
 | `pandoc`が見つからない | Pandocをインストールし、PowerShellを開き直す |
 | アラート（`> [!NOTE]`など）が引用として表示される | Pandocが古い。`pandoc --list-extensions=gfm`に`+alerts`が表示されるバージョンへ更新する |
 | `New-Object -ComObject OneNote.Application`で失敗する | デスクトップ版のOneNoteがインストールされているかを確認する |
-| `Publish`で`0x800706BE`が表示されて失敗する | 書き出し中にOneNote本体が異常終了している。イベントビューアーの「Windowsログ > Application」に`ONENOTE.EXE`のエラーが記録されているかを確認する。OneNoteを終了してから再実行し、解消しない場合はPCを再起動する |
+| `セクションファイルが保存されない`が表示されて失敗する | OneNoteがセクションをディスクに保存できていない。OneNoteを手動で起動してダイアログが出ていないかを確認し、OneNoteを終了してから再実行する |
+| `0x800706BE`や`0x80080005`が表示されて失敗する | OneNote本体が異常終了しているか、起動できていない。イベントビューアーの「Windowsログ > Application」に`ONENOTE.EXE`のエラーが記録されているかを確認する。OneNoteを手動で起動できることを確認してから再実行し、解消しない場合はOfficeを修復する |
 | 画像が表示されない | ローカルの画像は、Markdownファイルのあるフォルダーからの相対パスで読む。PNG、JPEG、GIF以外とWeb上の画像は、リンクとして表示される |
 
 <!-- markdownlint-enable MD013 -->

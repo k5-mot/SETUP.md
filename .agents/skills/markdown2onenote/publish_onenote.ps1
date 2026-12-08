@@ -28,6 +28,19 @@ foreach ($Page in (Get-Content -LiteralPath (Join-Path $PageDir 'manifest.json')
     $OneNote.UpdatePageContent((Get-Content -LiteralPath $Page.file -Raw -Encoding UTF8).Replace('__PAGE_ID__', $PageId))
 }
 
-# 3. セクションをOneNote形式のファイルへ書き出す（Publishは既存ファイルを上書きできない）
-Remove-Item -LiteralPath $OutputFile -Force -ErrorAction SilentlyContinue
-$OneNote.Publish($SectionId, $OutputFile, 0, '')   # pfOneNote
+# 3. セクションをディスクに保存し、セクションファイルを出力先へコピーする
+#    COMのPublish（pfOneNote）は環境によってOneNoteごと異常終了するため使わない。
+#    ローカルのノートブックでは、セクションファイル自体がOneNote形式の.oneである。
+$Xml = ''
+$OneNote.GetHierarchy($SectionId, 0, [ref]$Xml)   # hsSelf
+$SectionFile = (Select-Xml -Content $Xml -XPath '//one:Section' -Namespace $Ns).Node.path
+$SyncStart = (Get-Date).AddSeconds(-2)   # ファイル時刻の丸めを考慮する
+$OneNote.SyncHierarchy($SectionId)
+# ページを作り直したため、保存されるとセクションファイルの更新日時が新しくなる
+$Deadline = (Get-Date).AddSeconds(30)
+while (-not ((Test-Path -LiteralPath $SectionFile) -and
+        (Get-Item -LiteralPath $SectionFile).LastWriteTime -ge $SyncStart)) {
+    if ((Get-Date) -gt $Deadline) { throw "セクションファイルが保存されない: $SectionFile" }
+    Start-Sleep -Milliseconds 500
+}
+Copy-Item -LiteralPath $SectionFile -Destination $OutputFile -Force
