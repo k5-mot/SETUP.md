@@ -45,7 +45,7 @@ the section.
 | Fenced `mermaid` block | List with OneNote numbering titled `作業の流れ`. Nodes are listed in order of appearance, prefixed with the `subgraph` label |
 | Display math (`$$` and fenced `math`) | Code block with the TeX source. OneNote cannot render TeX |
 | Table | OneNote table with borders. The header row is bold on `#DEEAF6`. Column alignment is kept. Column widths follow the text length |
-| Local PNG, JPEG, or GIF image | Embedded image, scaled to at most 560 pt wide. An image inside a paragraph splits the paragraph |
+| Local PNG, JPEG, or GIF image | Embedded image, scaled to at most 560 pt wide. OneNote cannot mix text and images in one paragraph, so an image inside text is shown as `［alt text］` in the text and placed after the paragraph |
 | Remote or other image | Link or text with the alt text |
 | HTML block | Tags removed and the text kept. `<summary>` becomes a bold line starting with `▼`. `align="center"` and `align="right"` set the paragraph alignment |
 | HTML comment | Removed |

@@ -226,7 +226,9 @@ def _image(url: str, page: _Page) -> str | None:
     )
 
 
-def _inlines(items: list[dict[str, Any]], page: _Page, images: list[str]) -> str:
+def _inlines(
+    items: list[dict[str, Any]], page: _Page, images: list[tuple[str, str]]
+) -> str:
     out: list[str] = []
     text: list[str] = []
 
@@ -266,7 +268,7 @@ def _inlines(items: list[dict[str, Any]], page: _Page, images: list[str]) -> str
             xml = _image(url, page)
             if xml:
                 out.append(f"{IMAGE_MARK}{len(images)}{IMAGE_MARK}")
-                images.append(xml)
+                images.append((xml, "".join(_strings(content[1]))))
             else:
                 label = html.escape("".join(_strings(content[1])) or url, quote=False)
                 if url.startswith(LINK_SCHEMES):
@@ -293,26 +295,24 @@ def _inlines(items: list[dict[str, Any]], page: _Page, images: list[str]) -> str
 def _paragraph(
     items: list[dict[str, Any]], style: int, page: _Page, align: str | None = None
 ) -> list[Node]:
-    images: list[str] = []
+    images: list[tuple[str, str]] = []
     fragment = _inlines(items, page, images)
-    nodes: list[Node] = []
-    # OneNoteは段落の中に画像や改行を置けないため、その位置でOEを分ける。
-    for part in re.split(f"({IMAGE_MARK}\\d+{IMAGE_MARK})", fragment):
-        image = re.fullmatch(f"{IMAGE_MARK}(\\d+){IMAGE_MARK}", part)
-        if image:
-            nodes.append(images[int(image.group(1))])
-            continue
-        for line in part.split(LINE_BREAK):
-            if line.strip():
-                nodes.append(
-                    {
-                        "html": line.strip(),
-                        "style": style,
-                        "children": [],
-                        "align": align,
-                    }
-                )
-    return nodes
+    mark = re.compile(f"{IMAGE_MARK}(\\d+){IMAGE_MARK}")
+    images_xml: list[Node] = [xml for xml, _ in images]
+    if not mark.sub("", fragment).replace(LINE_BREAK, "").strip():
+        return images_xml
+    # OneNoteの段落（OE）は文字と画像を混在できない（スキーマで拒否される）ため、
+    # 文中の画像は代替テキストで位置を示し、画像そのものは段落の後に並べる。
+    fragment = mark.sub(
+        lambda m: html.escape(f"［{images[int(m.group(1))][1] or '画像'}］"),
+        fragment,
+    )
+    nodes: list[Node] = [
+        {"html": line.strip(), "style": style, "children": [], "align": align}
+        for line in fragment.split(LINE_BREAK)
+        if line.strip()
+    ]
+    return nodes + images_xml
 
 
 def _oe(
