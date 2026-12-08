@@ -35,14 +35,14 @@ the section.
 | Hard line break (two spaces, `\` or `<br>`) | New paragraph |
 | Thematic break (`***`, `---`, `___`) | Gray line of box-drawing characters |
 | Bullet list (`-`, `*`, `+`) | Bullets |
-| Ordered list (`1.`, `1)`) | Paragraphs that keep the number and delimiter as text, starting from the first number |
+| Ordered list (`1.`, `1)`) | OneNote numbering in the `1.` or `1)` format. The first item sets `restartNumberingAt`, so each list starts from its own first number |
 | Task list item | Bullet with `☐` or `☒` |
 | List | Nested one level under the preceding heading or paragraph, so the bullet does not stick out to the left of the heading. After a table or a code block, an empty paragraph is the parent |
 | Second and later blocks in a list item | Children of the list item |
 | Block quote | One-cell table on `#F6F8FA`. Nested quotes become nested tables |
 | GFM alert (`> [!NOTE]` and others) | One-cell table filled with the color of the alert type. The body is converted with the same rules |
 | Fenced and indented code block | One-cell table on `#F2F2F2` in the code style |
-| Fenced `mermaid` block | Numbered list titled `作業の流れ`. Nodes are listed in order of appearance, prefixed with the `subgraph` label |
+| Fenced `mermaid` block | List with OneNote numbering titled `作業の流れ`. Nodes are listed in order of appearance, prefixed with the `subgraph` label |
 | Display math (`$$` and fenced `math`) | Code block with the TeX source. OneNote cannot render TeX |
 | Table | OneNote table with borders. The header row is bold on `#DEEAF6`. Column alignment is kept. Column widths follow the text length |
 | Local PNG, JPEG, or GIF image | Embedded image, scaled to at most 560 pt wide. An image inside a paragraph splits the paragraph |

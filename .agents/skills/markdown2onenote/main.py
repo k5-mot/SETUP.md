@@ -319,15 +319,23 @@ def _oe(
     fragment: str,
     style: int = STYLE_P,
     children: str = "",
-    bullet: bool = False,
+    list_xml: str = "",
     align: str | None = None,
 ) -> str:
     align_attr = f' alignment="{align}"' if align else ""
-    bullet_xml = '<one:List><one:Bullet bullet="2" /></one:List>' if bullet else ""
     child_xml = f"<one:OEChildren>{children}</one:OEChildren>" if children else ""
     return (
-        f'<one:OE quickStyleIndex="{style}"{align_attr}>{bullet_xml}'
+        f'<one:OE quickStyleIndex="{style}"{align_attr}>{list_xml}'
         f"<one:T>{_cdata(fragment)}</one:T>{child_xml}</one:OE>"
+    )
+
+
+def _number_xml(number_format: str, restart: int | None) -> str:
+    # 番号はOneNoteが振るため、リストの最初の項目でだけ開始番号を指定する。
+    restart_attr = f' restartNumberingAt="{restart}"' if restart is not None else ""
+    return (
+        f'<one:List><one:Number numberSequence="0" numberFormat="{number_format}"'
+        f"{restart_attr} /></one:List>"
     )
 
 
@@ -401,11 +409,11 @@ def _mermaid_flow(lines: list[str]) -> str:
                 groups[node_id] = current_group
     items = "".join(
         _oe(
-            f"{n}. "
-            + (f"［{groups[node_id]}］" if node_id in groups else "")
-            + html.escape(labels[node_id], quote=False)
+            (f"［{groups[node_id]}］" if node_id in groups else "")
+            + html.escape(labels[node_id], quote=False),
+            list_xml=_number_xml("##.", 1 if n == 0 else None),
         )
-        for n, node_id in enumerate(order, 1)
+        for n, node_id in enumerate(order)
     )
     return _oe("作業の流れ", children=items)
 
@@ -420,9 +428,8 @@ def _alert(kind: str, blocks: list[dict[str, Any]], page: _Page) -> str:
 def _list_items(
     items: list[list[dict[str, Any]]], page: _Page, ordered: list[Any] | None = None
 ) -> list[str]:
-    start, delim = (ordered[0], ordered[2]["t"]) if ordered else (0, "")
     xml = []
-    for n, blocks in enumerate(items, start):
+    for i, blocks in enumerate(items):
         nodes = _blocks(blocks, page)
         text, children = "", []
         # 項目の最初の段落を行頭記号の行にし、後続のブロックはその子要素にする。
@@ -430,10 +437,12 @@ def _list_items(
             head = nodes.pop(0)
             text, children = head["html"], head["children"]
         if ordered:
-            marker = {"OneParen": f"{n})", "TwoParens": f"({n})"}.get(delim, f"{n}.")
-            text = f"{marker} {text}"
+            number_format = "##)" if ordered[2]["t"] == "OneParen" else "##."
+            list_xml = _number_xml(number_format, ordered[0] if i == 0 else None)
+        else:
+            list_xml = '<one:List><one:Bullet bullet="2" /></one:List>'
         xml.append(
-            _oe(text, children="".join(children) + _render(nodes), bullet=not ordered)
+            _oe(text, children="".join(children) + _render(nodes), list_xml=list_xml)
         )
     return xml
 
