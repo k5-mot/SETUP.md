@@ -71,5 +71,8 @@ jobs:
       - name: Test quality scripts
         run: python tests/test_quality.py
 
+      - name: Test Markdown bundling
+        run: python tests/test_bundle_markdown.py
+
       - name: Test DOCX conversion
         run: /usr/bin/python3 tests/test_markdown2docx.py
