@@ -73,9 +73,9 @@ ___
 - 参照リンク（省略）：[CommonMark][]
 - 参照リンク（ショートカット）：[CommonMark]
 - 山括弧の自動リンク：<https://example.com/angle>
-- 拡張自動リンク（URL）：https://example.com/bare
-- 拡張自動リンク（www）：www.example.com
-- 拡張自動リンク（メール）：user@example.com
+- 拡張自動リンク（URL）： https://example.com/bare
+- 拡張自動リンク（www）： www.example.com
+- 拡張自動リンク（メール）： user@example.com
 - 相対リンク：[SKILL.md](../SKILL.md)
 - 見出しへのリンク：[文字の装飾](#-文字の装飾)
 
