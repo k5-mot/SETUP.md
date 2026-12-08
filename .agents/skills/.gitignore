@@ -11,3 +11,6 @@
 !markdown2onenote/**
 !markdown2pptx/
 !markdown2pptx/**
+
+# Pythonの実行時に生成されるキャッシュはGit管理しない。
+__pycache__/
