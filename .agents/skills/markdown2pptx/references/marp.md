@@ -43,8 +43,14 @@ size: 16:9
 
 ## Images
 
-- `![w:600](image.png)` sets the width. `![bg right:40%](image.png)` places
-  the image as a background on the right 40%.
+- Set the width with `w:600` in the alt text. Place the image as a
+  background on the right 40% with `bg right:40%` in the alt text.
+
+  ```markdown
+  ![w:600](https://example.com/image.png)
+  ![bg right:40%](https://example.com/image.png)
+  ```
+
 - Local images need `--allow-local-files` on conversion. Keep the images next
   to the Markdown and use relative paths.
 
