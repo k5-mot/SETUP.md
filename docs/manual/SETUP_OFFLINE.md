@@ -373,7 +373,8 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
    )
 
    # 2. 依存パッケージごとnpmキャッシュへ保存（OpenSpecは13.で使うため 1.17.0 に固定して保存。pi-vscode-sr は9.で使う）
-   npm install --global --prefix (Join-Path $Work "npm-prefix") --cache (Join-Path $NpmDir "npm-cache") @NpmPackages "@fission-ai/openspec@1.17.0" "pi-vscode-sr"
+   #    キャッシュへの保存が目的のため、インストール後のスクリプトは実行しない（pi-vscode-sr の postinstall は Windows で失敗する）
+   npm install --global --ignore-scripts --prefix (Join-Path $Work "npm-prefix") --cache (Join-Path $NpmDir "npm-cache") @NpmPackages "@fission-ai/openspec@1.17.0" "pi-vscode-sr"
    if ($LASTEXITCODE -ne 0) {
        throw "Failed to download npm packages."
    }
@@ -874,10 +875,12 @@ Piは、OpenAI互換API（`/v1/chat/completions`）で接続する。
    # 1. プロジェクトのルートへ移動
    Set-Location -LiteralPath '<project-root>'
    # 2. npmキャッシュから Pi Agent Companion のPiパッケージをプロジェクトへ導入
+   #    pi-vscode-sr の postinstall（mkdir -p ~/.pi）は Windows で失敗するため、スクリプトを実行しない
    $env:npm_config_offline = 'true'
    $env:npm_config_cache = "$HOME\offline-dist\npm\npm-cache"
+   $env:npm_config_ignore_scripts = 'true'
    pi install npm:pi-vscode-sr -l
-   Remove-Item Env:npm_config_offline, Env:npm_config_cache
+   Remove-Item Env:npm_config_offline, Env:npm_config_cache, Env:npm_config_ignore_scripts
    # 3. Piの作業用ファイルを .gitignore に追記
    Add-Content -LiteralPath .gitignore -Value '.pi/review-requests/', '.pi/review-results/', '.pi/tmp/', '.pi/.vscode-ready'
    # 4. プロジェクトに導入された Piパッケージを一覧表示
