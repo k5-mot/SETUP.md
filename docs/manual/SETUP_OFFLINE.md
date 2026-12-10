@@ -161,6 +161,7 @@ offline-dist/
 ### 0-1 開発ツールをダウンロードする
 
 共通設定を行い、SETUP.mdの2.でwingetからインストールしているツール、Git、Python/Node.jsの配布物をダウンロードする。
+資材は`$env:USERPROFILE\Downloads\offline-dist`に、作業用のファイルは`$env:USERPROFILE\Downloads\offline-dist-work`に作成し、0-5でzipにまとめた後に削除する。
 閉域側でユーザインストールするため、Pythonはpython.orgのインストーラを、Node.jsはnodejs.orgのzipをダウンロードする（Node.jsのMSIは管理者権限が必要なため）。
 Git、Pandoc、Pythonのインストーラは配布元がチェックサムファイルを公開していないため、HTTPSでのダウンロードのみとする。それ以外は配布元のチェックサムで検証する。
 チェックサムは、ファイルが破損・改ざんされていないかを確かめるための値であり、本書ではSHA256というハッシュ関数で計算した値を使う。
@@ -174,9 +175,9 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
    $ProgressPreference = "SilentlyContinue"
    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-   # 2. 資材の出力先と作業ディレクトリを設定
-   $Dist = Join-Path $env:TEMP "offline-dist"
-   $Work = Join-Path $env:TEMP "offline-dist-work"
+   # 2. 資材の出力先と作業ディレクトリを設定（権限の制約で $env:TEMP を使えない環境があるため、ダウンロードフォルダ配下を使う）
+   $Dist = Join-Path $env:USERPROFILE "Downloads\offline-dist"
+   $Work = Join-Path $env:USERPROFILE "Downloads\offline-dist-work"
    $ToolsDir = Join-Path $Dist "tools"
    $NpmDir = Join-Path $Dist "npm"
    $PipDir = Join-Path $Dist "pip"
@@ -568,7 +569,7 @@ Python/Node.jsは4.でインストールするため、miseは使用しない。
    ```powershell
    # 1. 資材の場所と作業ディレクトリを設定し、インストール先ディレクトリを作成
    $Tools = "$HOME\offline-dist\tools"
-   $Work = Join-Path $env:TEMP "offline-setup"
+   $Work = Join-Path $env:USERPROFILE "Downloads\offline-setup"
    New-Item -ItemType Directory -Path "$HOME\.local\bin", "$HOME\.local\opt\pwsh", $Work -Force | Out-Null
 
    # 2. 単体の実行ファイルで動くツールを展開し、$HOME\.local\bin へ配置
@@ -778,7 +779,7 @@ skills CLIは5.でインストール済みである。
    ```powershell
    # 1. プロジェクトのルートへ移動し、作業ディレクトリを設定
    Set-Location -LiteralPath '<project-root>'
-   $Work = Join-Path $env:TEMP "offline-setup\skills"
+   $Work = Join-Path $env:USERPROFILE "Downloads\offline-setup\skills"
 
    # 2. 各リポジトリを展開し、ローカルパスからSkillを導入
    foreach ($Source in (Get-Content "$HOME\offline-dist\skills\skills.json" -Raw | ConvertFrom-Json)) {
@@ -820,6 +821,7 @@ skills CLIは5.でインストール済みである。
 
 | 症状 | 主な原因 | 対処 |
 | --- | --- | --- |
+| 0.で、作業ディレクトリの作成やファイルの書き込みが拒否される | ダウンロードフォルダへの書き込みが制限されている | `$Dist`と`$Work`を、書き込みできるディレクトリ（`$env:USERPROFILE\Desktop`配下など）に変更してから0-1を実行する |
 | 5.や13.で、npmキャッシュにパッケージがないというエラー（`ENOTCACHED`）になる | 0-2で取得していないパッケージやバージョンを指定している、または資材が古い | 開域側PCで0-1から資材を作り直して搬入する |
 | 6.で、wheelが見つからない、または互換性がないというエラーになる | 0-3と閉域側でPythonのバージョンやアーキテクチャが異なる | 閉域側のPythonが3.14（x64）であることを確認する。異なる場合は資材を作り直す |
 | 7.で、VSIXの依存関係が不足しているというエラーになる | 依存先の拡張機能が資材にない、またはインストール順序が誤っている | `extensions.txt`の順序でインストールしたか確認する。依存先が資材にない場合は、0-4の一覧に追加して資材を作り直す |
