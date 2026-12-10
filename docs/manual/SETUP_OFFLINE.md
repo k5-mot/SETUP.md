@@ -102,7 +102,7 @@ offline-dist/
 - **実行環境（手順 4）**
   - [Python 3.14](https://www.python.org/downloads/)
   - [Node.js 24](https://nodejs.org/en/download)
-- **npmパッケージ（手順 5、13）**
+- **npmパッケージ（手順 5）**
   - [OpenCode](https://opencode.ai/docs/)（`@opencode/cli`）
   - [Codex](https://github.com/openai/codex)（`@openai/codex`）
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overview)（`@anthropic-ai/claude-code`）
@@ -116,7 +116,7 @@ offline-dist/
   - [`tsx`](https://tsx.is/)
   - [`vite-plus`](https://viteplus.dev/guide)
   - [`skills`](https://github.com/vercel-labs/skills)：Agent Skillsの導入・管理（Skills CLI）
-  - [OpenSpec 1.17.0](https://github.com/Fission-AI/OpenSpec)（`@fission-ai/openspec`）：仕様駆動開発の支援
+  - [OpenSpec 1.17.0](https://github.com/Fission-AI/OpenSpec)（`@fission-ai/openspec`）：仕様駆動開発の支援（手順 13でプロジェクトへ導入）
 - **pipパッケージ（手順 6）**
   - [`ruff`](https://docs.astral.sh/ruff/)
   - [`pre-commit`](https://pre-commit.com/)
@@ -356,7 +356,7 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
 1. npmパッケージを依存パッケージごとnpmキャッシュへ保存し、12.でskills CLIから導入するAgent Skillsのリポジトリもダウンロードする
 
    ```powershell
-   # 1. 閉域側の5.でまとめてインストールする npm パッケージを列挙（skills は12.で使う）
+   # 1. 閉域側の5.でまとめてインストールする npm パッケージを列挙（skills は12.で、OpenSpec は13.で使う）
    $NpmPackages = @(
        '@opencode/cli'
        '@openai/codex'
@@ -370,11 +370,12 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
        'tsx'
        'vite-plus'
        'skills'
+       '@fission-ai/openspec@1.17.0'
    )
 
-   # 2. 依存パッケージごとnpmキャッシュへ保存（OpenSpecは13.で使うため 1.17.0 に固定して保存。pi-vscode-sr は9.で使う）
+   # 2. 依存パッケージごとnpmキャッシュへ保存（pi-vscode-sr はPiパッケージとして9.で導入するため、一覧に含めずキャッシュにだけ保存）
    #    キャッシュへの保存が目的のため、インストール後のスクリプトは実行しない（pi-vscode-sr の postinstall は Windows で失敗する）
-   npm install --global --ignore-scripts --prefix (Join-Path $Work "npm-prefix") --cache (Join-Path $NpmDir "npm-cache") @NpmPackages "@fission-ai/openspec@1.17.0" "pi-vscode-sr"
+   npm install --global --ignore-scripts --prefix (Join-Path $Work "npm-prefix") --cache (Join-Path $NpmDir "npm-cache") @NpmPackages "pi-vscode-sr"
    if ($LASTEXITCODE -ne 0) {
        throw "Failed to download npm packages."
    }
@@ -961,6 +962,7 @@ Piは、OpenAI互換API（`/v1/chat/completions`）で接続する。
    tsc --version
    tsx --version
    vp --version
+   openspec --version
    npm ls --global --depth=0
    ruff --version
    pre-commit --version
@@ -1013,20 +1015,19 @@ skills CLI（5.でインストール済み）は、指定したSkillsを`.agents
 
 ## 13. OpenSpecをプロジェクトに導入
 
-1. npmキャッシュからOpenSpec 1.17.0をインストールし、プロジェクトへ導入する
+OpenSpec 1.17.0は5.でインストール済みである。
+
+1. OpenSpecをプロジェクトへ導入する
 
    ```powershell
-   # 1. npmキャッシュから OpenSpec 1.17.0 をオフラインインストール
-   npm install --global --offline --cache "$HOME\offline-dist\npm\npm-cache" "@fission-ai/openspec@1.17.0"
-   openspec --version
-
-   # 2. OpenSpecをプロジェクトへ導入（--force は旧形式のOpenSpec管理ファイルを確認なしで整理し、OpenSpecが生成したファイルを再生成する）
+   # 1. プロジェクトのルートへ移動
    Set-Location -LiteralPath '<project-root>'
+   # 2. OpenSpecをプロジェクトへ導入（--force は旧形式のOpenSpec管理ファイルを確認なしで整理し、OpenSpecが生成したファイルを再生成する）
    openspec init --tools agents --force --profile custom --no-animation
    openspec config set telemetry.enabled false
    ```
 
-   `openspec --version`で`1.17.0`が表示され、プロジェクトのルートに`openspec`ディレクトリが作成されていれば完了。
+   プロジェクトのルートに`openspec`ディレクトリが作成されていれば完了。
 
 ## 🩺 トラブルシューティング
 
@@ -1038,7 +1039,7 @@ skills CLI（5.でインストール済み）は、指定したSkillsを`.agents
 | 0.で、作業ディレクトリの作成やファイルの書き込みが拒否される | ダウンロードフォルダへの書き込みが制限されている | `$Dist`と`$Work`を、書き込みできるディレクトリ（`$env:USERPROFILE\Desktop`配下など）に変更してから0-1を実行する |
 | `settings.json`や`config.toml`、`models.json`で構文エラーになる | `,`や括弧、引用符の過不足、同じキーの重複 | VSCodeで開き、赤い波線の箇所を修正する |
 | LLMサーバに接続できない | URL、APIキー、モデルIDの誤り、またはサーバの停止 | [LLMサーバとの接続を確認する](#-llmサーバとの接続を確認する)の表を参照する |
-| 5.や13.で、npmキャッシュにパッケージがないというエラー（`ENOTCACHED`）になる | 0-2で取得していないパッケージやバージョンを指定している、または資材が古い | 開域側PCで0-1から資材を作り直して搬入する |
+| 5.や9.で、npmキャッシュにパッケージがないというエラー（`ENOTCACHED`）になる | 0-2で取得していないパッケージやバージョンを指定している、または資材が古い | 開域側PCで0-1から資材を作り直して搬入する |
 | 6.で、wheelが見つからない、または互換性がないというエラーになる | 0-3と閉域側でPythonのバージョンやアーキテクチャが異なる | 閉域側のPythonが3.14（x64）であることを確認する。異なる場合は資材を作り直す |
 | 7.で、VSIXの依存関係が不足しているというエラーになる | 依存先の拡張機能が資材にない、またはインストール順序が誤っている | `extensions.txt`の順序でインストールしたか確認する。依存先が資材にない場合は、0-4の一覧に追加して資材を作り直す |
 | 0-1で`SHA256 mismatch`と表示される | ダウンロードの途中でファイルが破損した、または配布元のファイルと一致しない | 検証を省略せず、0-1から再実行する。再実行しても一致しない場合は、その資材を使わない |
