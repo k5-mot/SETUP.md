@@ -57,7 +57,7 @@ High-Level Designを整理する。入力にない実装Class、Function、外�
 | 文書生成 | `generate-prd`／`generate-hld` | Change Artifactから正本Markdownを生成する |
 | 文書変換 | `markdown2docx` | 正本Markdownを同名DOCXへ変換する |
 | 公開境界 | `openspec/publics/` | 正本Markdown、Reference DOCX、配布DOCXを配置する |
-| Setup | `docs/manual/SETUP.md` | 必須手順と任意Toolを分離して案内する |
+| Setup | `docs/manual/SETUP_*.md`、`docs/manual/INIT_PROJECT_*.md` | Lite版（GitHub Copilotのみ）とFull版、開域と閉域、PC単位とProject単位の手順を別文書で案内する |
 
 ## 3.2 処理Flow
 
@@ -158,7 +158,8 @@ Project要件として定義しない。
 MySDD Schema、文書生成およびDOCX変換にRuntime Network Interfaceは定義されていない。
 標準SetupはMCP Server／Client、CredentialまたはEndpointを導入しない。
 
-Package取得時のNetwork要件、Proxy、MirrorおよびOffline Setup方式は`TBD`とする。
+Offline Setupは、開域側PCで資材zipを作成し、閉域側PCへ搬入してInstallする方式とする。
+Package取得時のProxyおよびMirrorは`TBD`とする。
 
 # 6. データ・外部インタフェース方式
 
@@ -339,7 +340,7 @@ QR-007に対応する品質要求はSource Artifactに存在しないため、�
 | ADR | Design判断 | 実装先 |
 | --- | --- | --- |
 | ADR-001 | Setupを非昇格PowerShellとUser Scopeで実行する | `project-setup` |
-| ADR-002 | 単一`SETUP.md`内で必須手順と任意Toolを分離する | `project-setup` |
+| ADR-002 | 単一`SETUP.md`内で必須手順と任意Toolを分離する（ADR-011で置換） | `project-setup` |
 | ADR-003 | Project Skillの正本を`.agents/skills/`へ集約する | `project-setup` |
 | ADR-004 | 標準SetupからMCPを除外する | `project-setup` |
 | ADR-005 | propose→apply→verify→archiveを標準Workflowとする | `mysdd-workflow` |
@@ -348,6 +349,7 @@ QR-007に対応する品質要求はSource Artifactに存在しないため、�
 | ADR-008 | PRD／HLD生成でSource事実を保持し、推測しない | `generate-prd`、`generate-hld` |
 | ADR-009 | Verification成功をArchive条件にする | `mysdd-workflow` |
 | ADR-010 | 文書生成と同名DOCX変換のInterface／失敗時動作を固定する | 文書生成3 Skill |
+| ADR-011 | Setup手順書をLite／Full、開域／閉域で分け、Project導入手順を別文書にする | `project-setup` |
 
 ## 12.1 主要Trade-off
 
@@ -365,7 +367,7 @@ QR-007に対応する品質要求はSource Artifactに存在しないため、�
 | Capability／Requirement | Design判断 | 検証Evidence |
 | --- | --- | --- |
 | `project-setup`／`Setup uses ordinary user permissions` | 非昇格PowerShell、`--scope user` | Command Review、Setup Dry Run |
-| `project-setup`／`Setup documentation separates required and optional tools` | 単一正本内のSection分離 | 文書Review |
+| `project-setup`／`Setup documentation separates required and optional tools` | Lite／Full、開域／閉域、PC／Project単位の文書分離。各文書は単独で読める | 文書Review、Link検査 |
 | `project-setup`／`Project Agent Skills use one canonical location` | `.agents/skills/`へ集約 | Repository検索 |
 | `project-setup`／`Only repository-owned skills are tracked` | Ignore-All＋3 Skill例外 | `git status`、Ignore確認 |
 | `project-setup`／`Standard setup excludes MCP` | MCP設定を標準手順に含めない | Setup文書検索 |
