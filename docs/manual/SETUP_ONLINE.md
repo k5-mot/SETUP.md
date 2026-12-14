@@ -1,0 +1,523 @@
+<!-- markdownlint-disable MD013 MD033 -->
+
+# 🚀 Windows開発環境セットアップ Lite版 2026年度版
+
+## 📝 概要
+
+Windows 11上に、PowerShell 7、VSCode、Python/Node.js、GitHub Copilot、OpenSpecなどの開発環境を構築する手順書である。
+コーディングエージェントは、GitHub Copilot（VSCodeのGitHub Copilot ChatとGitHub Copilot CLI）だけを使う。
+
+| 手順 | 実施する場面 |
+| --- | --- |
+| 1.～8.、10.、11. | PCごとに1回実施する（基本環境の構築） |
+| 9. | GitHub CopilotでローカルLLMを使う場合に実施する |
+
+## 📑 目次
+
+- [📝 概要](#-概要)
+- [✅ 前提条件](#-前提条件)
+- [🧰 インストールするツール](#-インストールするツール)
+- [1. テレメトリーを無効化する](#1-テレメトリーを無効化する)
+- [2. wingetで開発ツールをインストールする](#2-wingetで開発ツールをインストールする)
+- [3. craneをインストールする](#3-craneをインストールする)
+- [4. miseで、Python/Node.jsをインストールする](#4-miseでpythonnodejsをインストールする)
+- [5. npmパッケージをインストール](#5-npmパッケージをインストール)
+- [6. pipパッケージをインストール](#6-pipパッケージをインストール)
+- [7. VSCode 拡張機能をインストールする](#7-vscode-拡張機能をインストールする)
+- [8. VSCode の設定を追加する](#8-vscode-の設定を追加する)
+- [9. GitHub CopilotにローカルLLMを設定する](#9-github-copilotにローカルllmを設定する)
+  - [💙 GitHub Copilot Chatにモデルを追加する](#-github-copilot-chatにモデルを追加する)
+  - [🔌 OpenAI互換LLMサーバとの接続を確認する](#-openai互換llmサーバとの接続を確認する)
+- [10. 重複したPATHを除去](#10-重複したpathを除去)
+- [11. 動作確認](#11-動作確認)
+- [🩺 トラブルシューティング](#-トラブルシューティング)
+- [🔖 参考文献](#-参考文献)
+
+## ✅ 前提条件
+
+- Windows 11（x64）であること
+- 一般ユーザ権限のPowerShellで実行できること（管理者権限は不要）
+- インターネットに接続できること
+- wingetが利用できること
+- GitHub Copilotを利用できるGitHubアカウントがあること
+- 9.でローカルLLMを使う場合は、OpenAI互換API（OpenAIのAPIと同じ形式で呼び出せるAPI）を提供するLLMサーバ（vLLMなど）が起動していること
+
+## 🧰 インストールするツール
+
+- **基本ツール（手順 2、3）**
+  - [Git](https://gitforwindows.org/)：ソースコードのバージョン管理
+  - [PowerShell 7](https://learn.microsoft.com/ja-jp/powershell/scripting/install/installing-powershell-on-windows)：コマンド実行・作業自動化
+  - [VSCode](https://code.visualstudio.com/)：ソースコード編集
+  - [mise](https://mise.jdx.dev/)：開発ツールのバージョン管理
+  - [uv](https://docs.astral.sh/uv/)：Pythonのパッケージ・環境管理
+  - [jq](https://jqlang.org/)：JSONデータの処理
+  - [Pandoc](https://pandoc.org/)：ドキュメント形式の変換
+  - [ripgrep](https://github.com/BurntSushi/ripgrep)：ファイル内の高速検索
+  - [crane](https://github.com/google/go-containerregistry/blob/main/cmd/crane/doc/crane.md)：コンテナイメージの操作
+- **実行環境（手順 4）**
+  - [Python 3.14](https://www.python.org/downloads/)
+  - [Node.js 24](https://nodejs.org/en/download)
+- **npmパッケージ（手順 5）**
+  - [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli)（`@github/copilot`）
+  - [`git-cz`](https://github.com/streamich/git-cz)
+  - [`markdownlint-cli2`](https://github.com/DavidAnson/markdownlint-cli2)
+  - [`pnpm`](https://pnpm.io/)
+  - [`typescript`](https://www.typescriptlang.org/)
+  - [`tsx`](https://tsx.is/)
+  - [`vite-plus`](https://viteplus.dev/guide)
+  - [OpenSpec 1.17.0](https://github.com/Fission-AI/OpenSpec)（`@fission-ai/openspec`）：仕様駆動開発の支援
+  - [`agent-browser`](https://github.com/vercel-labs/agent-browser)：コーディングエージェントからのブラウザ操作（使用するブラウザも導入する）
+- **pipパッケージ（手順 6）**
+  - [`ruff`](https://docs.astral.sh/ruff/)
+  - [`pre-commit`](https://pre-commit.com/)
+  - [`pytest`](https://docs.pytest.org/en/stable/)
+  - [`codespell`](https://pypi.org/project/codespell/)
+  - [`yamllint`](https://pypi.org/project/yamllint/)
+  - [Graphify](https://github.com/Graphify-Labs/graphify)（`graphifyy`）：コードベースの構造解析
+- **VSCode拡張機能（手順 7）**
+  - [`GitHub.copilot`](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot)
+  - [`GitHub.copilot-chat`](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat)
+  - [`ms-vscode-remote.remote-wsl`](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-wsl)
+  - [`ms-vscode-remote.remote-containers`](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
+  - [`ms-vscode-remote.remote-ssh`](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh)
+  - [`ms-vscode.remote-server`](https://marketplace.visualstudio.com/items?itemName=ms-vscode.remote-server)
+  - [`ms-vscode-remote.vscode-remote-extensionpack`](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.vscode-remote-extensionpack)
+  - [`ms-python.python`](https://marketplace.visualstudio.com/items?itemName=ms-python.python)
+  - [`ms-python.vscode-pylance`](https://marketplace.visualstudio.com/items?itemName=ms-python.vscode-pylance)
+  - [`charliermarsh.ruff`](https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff)
+  - [`DavidAnson.vscode-markdownlint`](https://marketplace.visualstudio.com/items?itemName=DavidAnson.vscode-markdownlint)
+  - [`bierner.markdown-mermaid`](https://marketplace.visualstudio.com/items?itemName=bierner.markdown-mermaid)
+  - [`redhat.vscode-yaml`](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
+  - [`tamasfe.even-better-toml`](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml)
+
+## 1. テレメトリーを無効化する
+
+各ツールが利用状況を外部へ送信（テレメトリー）しないよう、ユーザ環境変数を設定する。
+
+1. テレメトリー無効化用の環境変数を、ユーザ環境変数に設定する
+
+   ```powershell
+   # 1. 共通
+   [Environment]::SetEnvironmentVariable("DO_NOT_TRACK", "1", "User")
+   # 2. OpenSpec
+   [Environment]::SetEnvironmentVariable("OPENSPEC_TELEMETRY", "0", "User")
+   # 3. skills CLI
+   [Environment]::SetEnvironmentVariable("DISABLE_TELEMETRY", "1", "User")
+   # 4. PowerShell 7
+   [Environment]::SetEnvironmentVariable("POWERSHELL_TELEMETRY_OPTOUT", "1", "User")
+   ```
+
+## 2. wingetで開発ツールをインストールする
+
+1. wingetで開発ツールをインストールする
+
+   ```powershell
+   # 1. インストールするパッケージを列挙
+   $PackageIds = @(
+     'Git.Git'
+     'Microsoft.PowerShell'
+     'Microsoft.VisualStudioCode'
+     'jdx.mise'
+     'astral-sh.uv'
+     'jqlang.jq'
+     'JohnMacFarlane.Pandoc'
+     'BurntSushi.ripgrep.MSVC'
+   )
+
+   # 2. wingetでパッケージをインストール
+   foreach ($PackageId in $PackageIds) {
+     winget install --exact --id $PackageId --source winget --scope user --accept-source-agreements --accept-package-agreements --disable-interactivity
+   }
+   ```
+
+- インストール時にPATHが追加されない場合の対処：
+
+> [!WARNING]
+> **対処1：ポータブル版のツールを`WinGet\Links`にリンクし、PATHに追加する**
+>
+> ```powershell
+> # 1. リンクの作成先を作成し、ユーザ環境変数 PATH に追加
+> $Links = "$env:LOCALAPPDATA\Microsoft\WinGet\Links"
+> New-Item -ItemType Directory -Path $Links -Force | Out-Null
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$Links", "User")
+> # 2. mise
+> New-Item -ItemType HardLink -Path "$Links\mise.exe" -Target "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\jdx.mise_Microsoft.Winget.Source_8wekyb3d8bbwe\mise\bin\mise.exe" -Force | Out-Null
+> # 3. uv
+> New-Item -ItemType HardLink -Path "$Links\uv.exe" -Target "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe\uv.exe" -Force | Out-Null
+> New-Item -ItemType HardLink -Path "$Links\uvx.exe" -Target "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe\uvx.exe" -Force | Out-Null
+> # 4. jq
+> New-Item -ItemType HardLink -Path "$Links\jq.exe" -Target "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\jqlang.jq_Microsoft.Winget.Source_8wekyb3d8bbwe\jq.exe" -Force | Out-Null
+> # 5. ripgrep（展開先のディレクトリ名にバージョンを含むため、ワイルドカードで指定）
+> New-Item -ItemType HardLink -Path "$Links\rg.exe" -Target "$((Resolve-Path "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BurntSushi.ripgrep.MSVC_Microsoft.Winget.Source_8wekyb3d8bbwe\ripgrep-*-x86_64-pc-windows-msvc").Path)\rg.exe" -Force | Out-Null
+> ```
+
+<!-- 2つのアラートを別のブロックとして表示するための区切り -->
+
+> [!WARNING]
+> **対処2：各ツールのディレクトリをPATHに追加する**
+>
+> ```powershell
+> # 1. Git
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Programs\Git\cmd", "User")
+> # 2. PowerShell 7（msix のため、実行エイリアスのディレクトリ）
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WindowsApps", "User")
+> # 3. VSCode
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin", "User")
+> # 4. mise
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Packages\jdx.mise_Microsoft.Winget.Source_8wekyb3d8bbwe\mise\bin", "User")
+> # 5. uv
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe", "User")
+> # 6. jq
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Microsoft\WinGet\Packages\jqlang.jq_Microsoft.Winget.Source_8wekyb3d8bbwe", "User")
+> # 7. Pandoc
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Pandoc", "User")
+> # 8. ripgrep（展開先のディレクトリ名にバージョンを含むため、ワイルドカードで指定）
+> [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$((Resolve-Path "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BurntSushi.ripgrep.MSVC_Microsoft.Winget.Source_8wekyb3d8bbwe\ripgrep-*-x86_64-pc-windows-msvc").Path)", "User")
+> ```
+
+## 3. craneをインストールする
+
+[crane](https://github.com/google/go-containerregistry/blob/main/cmd/crane/doc/crane.md)は、Dockerなしでコンテナイメージやレジストリを操作するコマンドである。
+イメージの取得・コピーやタグの一覧表示などに使う。
+
+1. craneをダウンロードして`$HOME\.local\bin`へ展開し、ユーザ環境変数PATHに追加する
+
+   ```powershell
+   # 1. インストール先ディレクトリを作成
+   New-Item -ItemType Directory -Path "$HOME\.local\bin" -Force | Out-Null
+   # 2. crane をダウンロードして展開
+   curl.exe -fsSL -o "$env:TEMP\crane.tar.gz" https://github.com/google/go-containerregistry/releases/download/v0.22.1/go-containerregistry_Windows_x86_64.tar.gz; tar -xzf "$env:TEMP\crane.tar.gz" -C "$HOME\.local\bin" crane.exe
+   # 3. ユーザ環境変数 PATH に追加
+   [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$HOME\.local\bin", "User")
+   ```
+
+2. **PowerShellを開き直す**
+
+   > [!IMPORTANT]
+   > ユーザ環境変数（テレメトリー無効化、PATH）は、設定後に起動したPowerShellにだけ反映される。
+
+3. 開き直したPowerShellで、2.と3.でインストールしたツールを確認する
+
+   ```powershell
+   # 2.と3.でインストールした主なツールのバージョンを確認
+   git --version
+   mise --version
+   crane version
+   ```
+
+   `git version 2.x.x`、`2026.x.x ...`、`0.x.x`のようにバージョンが表示されれば完了。
+
+   > [!WARNING]
+   > 「認識されません」と表示された場合は、次の手順へ進まない。
+
+## 4. miseで、Python/Node.jsをインストールする
+
+miseは、shims（`python`や`node`などのコマンドを、miseが管理するバージョンへ振り分ける中継用の実行ファイル）を通してPython/Node.jsを実行する。
+
+1. Python 3.14とNode.js 24 LTSをインストールし、miseのshimsをユーザ環境変数PATHの先頭に追加する
+
+   ```powershell
+   # 1. Python 3.14 と Node.js 24 LTS をインストール
+   mise use --global python@3.14 node@24
+
+   # 2. shims を更新
+   mise reshim
+
+   # 3. ユーザ環境変数 PATH の先頭に mise の shims を追加
+   [Environment]::SetEnvironmentVariable("Path", "$env:LOCALAPPDATA\mise\shims;" + [Environment]::GetEnvironmentVariable("Path", "User"), "User")
+   ```
+
+2. miseのshimsのPATHを反映するため、**PowerShellを開き直す**
+3. 開き直したPowerShellで、Python/Node.jsを確認する
+
+   ```powershell
+   # Python と Node.js のバージョンを確認
+   python --version
+   node --version
+   ```
+
+   `Python 3.14.x`、`v24.x.x`が表示されれば完了。
+
+   > [!WARNING]
+   > エラーが表示された場合は、次の手順へ進まない。
+
+## 5. npmパッケージをインストール
+
+npmは、Node.jsのパッケージ管理ツールである。`--global`を付けると、どのディレクトリからでも使えるコマンドとしてインストールする。
+
+1. npmパッケージをまとめてインストールし、インストールしたコマンドをmiseのshimsに反映する
+
+   ```powershell
+   # 1. npm パッケージをまとめてインストール（OpenSpec はバージョンを固定）
+   npm install --global @github/copilot git-cz markdownlint-cli2 pnpm typescript tsx vite-plus agent-browser @fission-ai/openspec@1.17.0
+   # 2. インストールしたコマンドを mise の shims に反映
+   mise reshim
+   # 3. agent-browser が使うブラウザを導入
+   agent-browser install
+   ```
+
+2. インストールしたnpmパッケージを確認する
+
+   ```powershell
+   # 1. インストールした npm パッケージを確認
+   npm ls --global --depth=0
+   # 2. OpenSpec のバージョンを確認
+   openspec --version
+   ```
+
+   `npm error`が表示されず、一覧にインストールしたパッケージがすべて表示され、`openspec --version`で`1.17.0`が表示されれば完了。
+
+## 6. pipパッケージをインストール
+
+pipは、Pythonのパッケージ管理ツールである。
+
+1. pipパッケージをまとめてインストールし、インストールしたコマンドをmiseのshimsに反映する
+
+   ```powershell
+   # 1. pip パッケージをまとめてインストール
+   python -m pip install ruff pre-commit pytest codespell yamllint graphifyy
+   # 2. インストールしたコマンドを mise の shims に反映
+   mise reshim
+   ```
+
+2. インストールしたpipパッケージを確認する
+
+   ```powershell
+   # インストールした pip パッケージを確認
+   python -m pip show ruff pre-commit pytest codespell yamllint graphifyy
+   ```
+
+   各パッケージの`Name:`と`Version:`が表示されれば完了。
+
+   > [!WARNING]
+   > `WARNING: Package(s) not found`が表示された場合は、次の手順へ進まない。
+
+## 7. VSCode 拡張機能をインストールする
+
+1. VSCode拡張機能をインストールする
+
+   ```powershell
+   # 1. VSCode 拡張機能を列挙
+   $ExtensionIds = @(
+     'GitHub.copilot'
+     'GitHub.copilot-chat'
+     'ms-vscode-remote.remote-wsl'
+     'ms-vscode-remote.remote-containers'
+     'ms-vscode-remote.remote-ssh'
+     'ms-vscode.remote-server'
+     'ms-vscode-remote.vscode-remote-extensionpack'
+     'ms-python.python'
+     'ms-python.vscode-pylance'
+     'charliermarsh.ruff'
+     'DavidAnson.vscode-markdownlint'
+     'bierner.markdown-mermaid'
+     'redhat.vscode-yaml'
+     'tamasfe.even-better-toml'
+   )
+
+   # 2. VSCode 拡張機能をインストール
+   foreach ($ExtensionId in $ExtensionIds) {
+       code --install-extension $ExtensionId --force
+   }
+   ```
+
+2. インストール結果を確認する
+
+   ```powershell
+   # インストールした VSCode 拡張機能を確認
+   code --list-extensions --show-versions
+   ```
+
+   一覧に、列挙した拡張機能がすべて`<拡張機能ID>@<バージョン>`の形式で表示されれば完了。
+
+## 8. VSCode の設定を追加する
+
+全プロジェクト共通のユーザ設定（`settings.json`）に、以下の設定を追加する。
+
+1. VSCodeを起動する
+2. `Ctrl+Shift+P`を押し、`Preferences: Open User Settings (JSON)`を選ぶ
+3. 開いた`settings.json`の`{ }`の中に、下記の設定の行を追記する
+
+   > [!WARNING]
+   > - 既存の設定は消さず、ファイル全体を置き換えない
+   > - 同じキーがすでにある場合は、その行の値を書き換える（同じキーを2回書かない）
+   > - 既存の最後の行の末尾に`,`を付けてから追記する
+
+   ```json
+   {
+       // Windows デフォルトのターミナルを PowerShell にする.
+       "terminal.integrated.defaultProfile.windows": "PowerShell",
+       // Workspace Trust は有効のままにする。
+       "security.workspace.trust.enabled": true,
+       "security.workspace.trust.untrustedFiles": "prompt",
+       // テレメトリーを無効化.
+       "telemetry.telemetryLevel": "off",
+       "telemetry.feedback.enabled": false,
+       "workbench.enableExperiments": false,
+       "docker-compose.enableTelemetry": false,
+       "ox-ide.enableTelemetry": false,
+       // 余計な UI を無効化.
+       "chat.titleBar.signIn.enabled": false,
+       "chat.titleBar.openInAgentsWindow.enabled": false,
+       "chat.commandCenter.enabled": false,
+       "workbench.settings.showAISearchToggle": false,
+       "chat.viewTitle.enabled": false,
+       // GitHub Copilot のローカル LLM を有効化.
+       "chat.agentHost.byokModels.enabled": true,
+       "chat.agentHost.allowSignedOutWhenUsable": true,
+       "chat.byokUtilityModelDefault": "mainAgent",
+       // ワークスペース外への書き込みには承認を要求。
+       "chat.tools.terminal.blockDetectedFileWrites": "outsideWorkspace",
+       // Agent のターミナルコマンドを勝手に承認しない.
+       "chat.tools.terminal.enableAutoApprove": true,
+       "chat.tools.global.autoApprove": false
+   }
+   ```
+
+4. `Ctrl+S`で保存する
+
+   > [!TIP]
+   > 赤い波線が表示された場合は、`,`や`{ }`の過不足を確認する。
+
+## 9. GitHub CopilotにローカルLLMを設定する
+
+OpenAI互換APIを提供するローカルLLMサーバ（vLLMなど）を、VSCodeのGitHub Copilot Chatのモデルとして追加する。
+ローカルLLMを使わない場合は、この手順を省略する。
+
+以下のプレースホルダーは、`< >`を含めて実際の値に置き換えてから入力する。
+
+> [!IMPORTANT]
+> APIキー、モデルID、URLは、LLMサーバの管理者に確認する。
+
+| プレースホルダー | 意味 | 置換例 |
+| --- | --- | --- |
+| `<api-key>` | LLMサーバから発行されたAPIキー | `sk-xxxxxxxx` |
+| `<model-id>` | LLMサーバで利用可能なモデルID | `Qwen/Qwen3-Coder-30B-A3B-Instruct` |
+| `localhost` | 自分のPCを指すホスト名。別のサーバのLLMを使う場合は、そのホスト名に置き換える | `llm.example.local` |
+
+### 💙 GitHub Copilot Chatにモデルを追加する
+
+1. `Ctrl+Shift+P`から`Chat: Manage Language Models`を開く
+2. `Add Models`から`Custom Endpoint`を選ぶ
+3. API Typeに`Chat Completions`を選ぶ
+4. URLに`http://localhost:8000/v1/chat/completions`を設定する
+5. API Keyに`<api-key>`、Model IDに`<model-id>`を設定する
+6. Tool Calling対応モデルの場合は`toolCalling`を有効にする
+7. Model Pickerから追加したモデルを選ぶ
+
+### 🔌 OpenAI互換LLMサーバとの接続を確認する
+
+1. LLMサーバに接続でき、モデルIDが正しいことを、モデルの一覧で確認する
+
+   ```powershell
+   # 1. APIキーを画面に表示せずに入力
+   $ApiKey = [Net.NetworkCredential]::new('', (Read-Host "API key" -AsSecureString)).Password
+   # 2. LLMサーバから利用可能なモデルIDの一覧を取得
+   (Invoke-RestMethod -Uri "http://localhost:8000/v1/models" -Headers @{ Authorization = "Bearer $ApiKey" }).data.id
+   # 3. 入力したAPIキーを消去
+   Remove-Variable ApiKey
+   ```
+
+   一覧に`<model-id>`に設定した値が表示されれば、接続とモデルIDは正しい。
+
+2. GitHub Copilot Chatで追加したモデルを選び、「1+1の答えだけを返してください。ファイルの編集やコマンドの実行はしないでください。」のような簡単なプロンプトを送り、応答が返ることを確認する
+
+エラーになった場合は、以下で原因を確認する。
+
+| エラー | 主な原因 |
+| --- | --- |
+| `401 Unauthorized` | APIキーが誤っている |
+| `404 Not Found` | URLのパス（`/v1`の有無など）またはモデルIDが誤っている |
+| 接続が拒否された | LLMサーバが起動していない、またはホスト名・ポート番号が誤っている |
+| タイムアウトした | ネットワークやプロキシ、ファイアウォールで通信が遮断されている、またはLLMサーバの負荷が高い |
+
+## 10. 重複したPATHを除去
+
+ここまでの手順でユーザ環境変数PATHに重複して追加されたディレクトリを、順序を保ったまま除去する。
+
+1. ユーザ環境変数PATHの重複を除去する
+
+   ```powershell
+   # ユーザ環境変数 PATH の重複を除去
+   [Environment]::SetEnvironmentVariable("Path", (([Environment]::GetEnvironmentVariable("Path", "User") -split ';' | Where-Object { $_ } | Select-Object -Unique) -join ';'), "User")
+   ```
+
+2. PATHを反映するため、**PowerShellを開き直す**
+
+## 11. 動作確認
+
+1. インストールしたコマンドのバージョンを確認する
+
+   ```powershell
+   # インストールしたコマンドのバージョンを確認する
+   git --version
+   crane version
+   mise --version
+   node --version
+   npm --version
+   python --version
+   pwsh --version
+   code --version
+   uv --version
+   jq --version
+   pandoc --version
+   rg --version
+   copilot --version
+   git-cz --version
+   pnpm --version
+   tsc --version
+   tsx --version
+   vp --version
+   agent-browser --version
+   openspec --version
+   npm ls --global --depth=0
+   ruff --version
+   pre-commit --version
+   pytest --version
+   codespell --version
+   yamllint --version
+   python -m pip show graphifyy
+   code --list-extensions
+   ```
+
+   すべてのコマンドでバージョンまたは一覧が表示され、「認識されません」やエラーが表示されなければ完了。
+   `npm ls`と`code --list-extensions`の結果に、5.と7.でインストールしたパッケージと拡張機能がすべて含まれ、`pip show`でGraphify（`graphifyy`）の`Version:`が表示されることを確認する。
+
+   > [!NOTE]
+   > バージョンの表示はインストールの確認であり、9.のLLMとの接続の確認ではない。
+
+## 🩺 トラブルシューティング
+
+| 症状 | 主な原因 | 対処 |
+| --- | --- | --- |
+| 「認識されません」と表示され、コマンドが実行できない | インストールに失敗している、またはPATHが反映されていない | インストール時のエラーを確認する。PATHの設定後は、PowerShellを開き直す |
+| PATHを変更したのに反映されない | 設定前に起動したPowerShellやVSCodeを使っている | PowerShellを開き直す。VSCodeの統合ターミナルの場合は、VSCodeを再起動する |
+| wingetのインストールが失敗する | ネットワークの問題、またはwingetのソースが古い | `winget source update`を実行してから、2.を再実行する |
+| `npm`などで「スクリプトの実行が無効になっている」と表示される | PowerShellの実行ポリシーで`.ps1`の実行が制限されている | `npm.cmd`のように`.cmd`を付けて実行する。実行ポリシーを変える場合は、組織の規程を確認したうえで`Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process`（現在のPowerShellにだけ適用）を使う |
+| npmパッケージのインストールが失敗する | ネットワークやプロキシの問題、Node.jsのバージョン違い | `node --version`が`v24.x.x`であることを確認し、エラーメッセージの`npm error`の行を確認する |
+| pipパッケージのインストールが失敗する | ネットワークやプロキシの問題、Pythonのバージョン違い | `python --version`が`Python 3.14.x`であることを確認し、エラーメッセージを確認する |
+| VSCode拡張機能のインストールが失敗する | `code`が認識されていない、またはネットワークの問題 | `code --version`を確認し、7.を再実行する |
+| `settings.json`で構文エラーになる | `,`や括弧、引用符の過不足、同じキーの重複 | VSCodeで開き、赤い波線の箇所を修正する |
+| LLMサーバに接続できない | URL、APIキー、モデルIDの誤り、またはサーバの停止 | [OpenAI互換LLMサーバとの接続を確認する](#-openai互換llmサーバとの接続を確認する)の表を参照する |
+
+## 🔖 参考文献
+
+- [Documentation for Visual Studio Code](https://code.visualstudio.com/docs)
+- [Git for Windows](https://gitforwindows.org/)
+- [PowerShell とは - PowerShell | Microsoft Learn](https://learn.microsoft.com/ja-jp/powershell/scripting/overview?view=powershell-7.6)
+- [uv](https://docs.astral.sh/uv/)
+- [jqlang/jq: Command-line JSON processor](https://github.com/jqlang/jq)
+- [Pandoc - index](https://pandoc.org/)
+- [BurntSushi/ripgrep: ripgrep recursively searches directories for a regex pattern while respecting your gitignore](https://github.com/burntsushi/ripgrep)
+- [GitHub Copilot ドキュメント - GitHubドキュメント](https://docs.github.com/ja/copilot)
+- [GitHub Copilot CLI - GitHub Docs](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli)
+- [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser)
+- [Fission-AI/OpenSpec: Spec-driven development (SDD) for AI coding assistants.](https://github.com/Fission-AI/OpenSpec)
+- [Graphify-Labs/graphify: Turn any codebase, with its docs, SQL schemas, configs, and PDFs, into a queryable knowledge graph. A /graphify skill for Claude Code, Cursor, Codex, and Gemini CLI: local deterministic AST parsing, every edge explained, no vector store.](https://github.com/Graphify-Labs/graphify)
+- [vLLM](https://docs.vllm.ai/en/latest/)
+- [about_Telemetry - PowerShell | Microsoft Learn](https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.core/about/about_telemetry)
+- [vercel-labs/skills](https://github.com/vercel-labs/skills)
+- [Vite+](https://viteplus.dev/guide)
+- [pnpm](https://pnpm.io/)
+- [Ruff](https://docs.astral.sh/ruff/)
+- [pre-commit](https://pre-commit.com/)
