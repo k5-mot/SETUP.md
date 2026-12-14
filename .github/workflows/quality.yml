@@ -74,5 +74,8 @@ jobs:
       - name: Test Markdown bundling
         run: python tests/test_bundle_markdown.py
 
+      - name: Test docling-serve conversion
+        run: python tests/test_docling2markdown.py
+
       - name: Test DOCX conversion
         run: /usr/bin/python3 tests/test_markdown2docx.py

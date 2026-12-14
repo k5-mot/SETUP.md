@@ -1,0 +1,42 @@
+{
+  "to_formats": ["md", "json"],
+  "do_ocr": true,
+  "force_ocr": false,
+  "ocr_preset": "tesseract",
+  "ocr_lang": ["jpn", "jpn_vert", "eng"],
+  "document_timeout": 36000,
+  "do_table_structure": true,
+  "table_mode": "accurate",
+  "table_cell_matching": true,
+  "do_code_enrichment": true,
+  "do_formula_enrichment": true,
+  "include_images": true,
+  "include_page_images": false,
+  "images_scale": 1.0,
+  "do_picture_description": true,
+  "picture_description_area_threshold": 0.1,
+  "picture_description_custom_config": {
+    "engine_options": {
+      "engine_type": "api",
+      "url": "${OPENAI_BASE_URL}/v1/chat/completions",
+      "headers": {
+        "Authorization": "Bearer ${OPENAI_API_KEY}",
+        "langfuse_trace_name": "Docling",
+        "langfuse_generation_name": "Docling-Picture-Description",
+        "langfuse_tags": "[\"open-webui\",\"docling\"]"
+      },
+      "params": {},
+      "timeout": 300,
+      "concurrency": 1
+    },
+    "model_spec": {
+      "name": "${OPENAI_MODEL}",
+      "default_repo_id": "${OPENAI_MODEL}",
+      "prompt": "Describe this image for use in a Retrieval-Augmented Generation (RAG) system.\nProvide a detailed, factual description of all visible information in the image, including:\n- All readable text, preserving the original wording as accurately as possible\n- Diagrams, charts, tables, icons, and other visual elements\n- UI components such as buttons, menus, tabs, input fields, labels, and navigation elements\n- The overall layout, hierarchy, grouping, and structural organization of the image\n- Spatial relationships and relative positions of important elements (for example: top-left, centered, below, inside, connected to, or adjacent to)\n- Important numbers, values, labels, headings, annotations, legends, and identifiers\nBe specific and objective. Do not infer information that is not clearly visible in the image. If any text, value, element, or relationship cannot be determined with confidence, explicitly state that it is unclear or unknown.\nOutput only the image description, enclosed exactly within the following tags:\n<picture_desciption>\n[image description]\n</picture_desciption>",
+      "response_format": "markdown",
+      "supported_engines": ["api", "api_openai"],
+      "max_new_tokens": 256,
+      "temperature": 0.0
+    }
+  }
+}
