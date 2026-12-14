@@ -4,16 +4,22 @@ Windows 11の開発環境を構築し、OpenSpecのMySDD（`mysdd`）Schemaで�
 
 ## 🚀 セットアップ
 
-- [SETUP.md](docs/manual/SETUP.md)
-- [SETUP_OFFLINE.md](docs/manual/SETUP_OFFLINE.md)（閉域環境向け）
-- [SETUP.one](docs/onenote/SETUP.one)（OneNote版。両手順書を1ページずつ収録）
+- [SETUP_ONLINE.md](docs/manual/SETUP_ONLINE.md)（Lite版。GitHub Copilotのみ）
+- [SETUP_ONLINE_FULL.md](docs/manual/SETUP_ONLINE_FULL.md)（Full版。全コーディングエージェント）
+- [SETUP_OFFLINE.md](docs/manual/SETUP_OFFLINE.md)（閉域環境向けLite版。GitHub Copilotのみ）
+- [SETUP_OFFLINE_FULL.md](docs/manual/SETUP_OFFLINE_FULL.md)（閉域環境向けFull版。全コーディングエージェント）
+- [INIT_PROJECT_ONLINE.md](docs/manual/INIT_PROJECT_ONLINE.md)（プロジェクトへの導入）
+- [INIT_PROJECT_OFFLINE.md](docs/manual/INIT_PROJECT_OFFLINE.md)（閉域環境でのプロジェクトへの導入）
+- [SETUP.one](docs/onenote/SETUP.one)（OneNote版。各手順書を1ページずつ収録）
 
 OneNote版は、Agent Skill [markdown2onenote](.agents/skills/markdown2onenote/SKILL.md)でMarkdownから生成する。人手で使う場合の手順は[markdown2onenoteのREADME](.agents/skills/markdown2onenote/README.md)を参照する。手順書を更新した場合は、OneNoteがインストールされたWindowsで再生成してコミットする。
 
 ```powershell
 # 手順書をOneNoteのページに変換し、docs/onenote/SETUP.one を書き出す。
 python .agents/skills/markdown2onenote/main.py `
-  docs/manual/SETUP.md docs/manual/SETUP_OFFLINE.md `
+  docs/manual/SETUP_ONLINE.md docs/manual/SETUP_ONLINE_FULL.md `
+  docs/manual/SETUP_OFFLINE.md docs/manual/SETUP_OFFLINE_FULL.md `
+  docs/manual/INIT_PROJECT_ONLINE.md docs/manual/INIT_PROJECT_OFFLINE.md `
   --notebook 'Windows開発環境セットアップ 2026年度版' `
   --output docs/onenote/SETUP.one
 ```
@@ -105,7 +111,7 @@ Pull Requestおよび`main`へのPushでは、GitHub Actionsの`quality` Jobを
 `ubuntu-latest`で実行する。OpenSpec、Markdown、Local Link、Python品質および
 DOCX変換を検証する。
 
-Windows向けセットアップはCI実行対象ではない。`docs/manual/SETUP.md`を
+Windows向けセットアップはCI実行対象ではない。`docs/manual/`の手順書を
 Review済み手順書として管理する。
 
 ## 📚 ドキュメント

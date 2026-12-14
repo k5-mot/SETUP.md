@@ -54,7 +54,7 @@ title: "📋 要件定義書"
 | OpenSpec | `mysdd` Schema、Template、Main Spec、Change Artifact |
 | 文書生成 | `generate-prd`、`generate-hld`、`markdown2docx` |
 | Git運用 | `CONTRIBUTING.md`、`openspec/config.yaml` |
-| Setup | `docs/manual/SETUP.md`と`.agents/skills/.gitignore` |
+| Setup | `docs/manual/`の手順書と`.agents/skills/.gitignore` |
 | 成果物 | `openspec/publics/prd.md`、`hld.md`および同名DOCX |
 
 ## 3.2 対象範囲
@@ -117,7 +117,7 @@ title: "📋 要件定義書"
 | Requirement | 要求概要 |
 | --- | --- |
 | `Setup uses ordinary user permissions` | 非昇格PowerShellを使用し、対応Packageを`--scope user`で導入する |
-| `Setup documentation separates required and optional tools` | `docs/manual/SETUP.md`を正本とし、必須手順と任意手順を分離する |
+| `Setup documentation separates required and optional tools` | Lite版（GitHub Copilotのみ）とFull版のSetup手順書を開域・閉域ごとに提供し、Project導入手順を別文書にする。各文書は単独で読める |
 | `Project Agent Skills use one canonical location` | Project固有Skillを`.agents/skills/`だけに配置する |
 | `Only repository-owned skills are tracked` | 自作3 Skillと`.gitignore`だけを追跡する |
 | `Standard setup excludes MCP` | 標準SetupでMCPを導入・設定しない |
@@ -333,6 +333,7 @@ CIの具体的なJob名、Test Fixtureおよび自動化Script Pathは入力Arti
 | ADR-008 | `generate-prd`・`generate-hld`／`Preserve source facts and traceability` | QR-001 |
 | ADR-009 | `mysdd-workflow`／`Verification gates archive` | QR-001 |
 | ADR-010 | `generate-prd`、`generate-hld`、`markdown2docx`の生成・失敗時保持Requirement | QR-004、QR-005、QR-008 |
+| ADR-011 | `project-setup`／`Setup documentation separates required and optional tools`（ADR-002を置換） | QR-003 |
 
 すべての機能要求は、対応するCapability Path、Requirement見出しおよびScenario名を
 第6章に保持している。検証時はArchive済みDelta SpecをSourceとして比較する。

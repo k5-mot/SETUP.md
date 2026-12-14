@@ -1,16 +1,16 @@
 <!-- markdownlint-disable MD013 MD033 -->
 
-# 🚀 Windows開発環境セットアップ 2026年度版
+# 🚀 Windows開発環境セットアップ Full版 2026年度版
 
 ## 📝 概要
 
 Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディングエージェント、OpenSpecなどの開発環境を構築する手順書である。
+コーディングエージェントは、GitHub Copilot、Codex、Claude Code、OpenCode、Zoo Code、Piを導入する。
 
 | 手順 | 実施する場面 |
 | --- | --- |
 | 1.～8.、10.、11. | PCごとに1回実施する（基本環境の構築） |
 | 9. | ローカルLLMを使う場合に、利用するコーディングエージェントの分だけ実施する |
-| 12.、13. | プロジェクトごとに、プロジェクトのルートで実施する |
 
 ## 📑 目次
 
@@ -35,20 +35,10 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
   - [設定を反映する](#-設定を反映する)
 - [10. 重複したPATHを除去](#10-重複したpathを除去)
 - [11. 動作確認](#11-動作確認)
-- [12. 有用なAgent Skillsをインストール](#12-有用なagent-skillsをインストール)
-  - [Matt Pocock Skills](#-matt-pocock-skills)
-  - [Graphify](#-graphify)
-  - [agent-browser](#-agent-browser)
-  - [プログラミング系スキル](#-プログラミング系スキル)
-  - [導入したSkillsを確認する](#-導入したskillsを確認する)
-- [13. OpenSpecをプロジェクトに導入](#13-openspecをプロジェクトに導入)
 - [🩺 トラブルシューティング](#-トラブルシューティング)
 - [🔖 参考文献](#-参考文献)
 
 ## ✅ 前提条件
-
-本書は、Windowsの基本操作ができる新人エンジニアを想定読者とする。
-以下を前提とする。
 
 - Windows 11（x64）であること
 - 一般ユーザ権限のPowerShellで実行できること（管理者権限は不要）
@@ -71,13 +61,12 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
 - **実行環境（手順 4）**
   - [Python 3.14](https://www.python.org/downloads/)
   - [Node.js 24](https://nodejs.org/en/download)
-- **npmパッケージ（手順 5、12、13）**
+- **npmパッケージ（手順 5）**
   - [OpenCode](https://opencode.ai/docs/)（`@opencode/cli`）
   - [Codex](https://github.com/openai/codex)（`@openai/codex`）
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overview)（`@anthropic-ai/claude-code`）
   - [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli)（`@github/copilot`）
   - [Pi](https://pi.dev/)（`@earendil-works/pi-coding-agent`）
-  - [Pi Agent Companion](https://pi.dev/packages/pi-vscode-sr)（`pi-vscode-sr`）：手順 9でPiパッケージとして導入
   - [`git-cz`](https://github.com/streamich/git-cz)
   - [`markdownlint-cli2`](https://github.com/DavidAnson/markdownlint-cli2)
   - [`pnpm`](https://pnpm.io/)
@@ -85,7 +74,7 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
   - [`tsx`](https://tsx.is/)
   - [`vite-plus`](https://viteplus.dev/guide)
   - [OpenSpec 1.17.0](https://github.com/Fission-AI/OpenSpec)（`@fission-ai/openspec`）：仕様駆動開発の支援
-  - [`agent-browser`](https://github.com/vercel-labs/agent-browser)
+  - [`agent-browser`](https://github.com/vercel-labs/agent-browser)：コーディングエージェントからのブラウザ操作（使用するブラウザも導入する）
 - **pipパッケージ（手順 6）**
   - [`ruff`](https://docs.astral.sh/ruff/)
   - [`pre-commit`](https://pre-commit.com/)
@@ -113,19 +102,10 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
   - [`bierner.markdown-mermaid`](https://marketplace.visualstudio.com/items?itemName=bierner.markdown-mermaid)
   - [`redhat.vscode-yaml`](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
   - [`tamasfe.even-better-toml`](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml)
-- **追加ツール・Agent Skills（手順 12）**
-  - [agent-browser用ブラウザ](https://github.com/vercel-labs/agent-browser)
-  - [Matt Pocock Skills](https://github.com/mattpocock/skills)
-  - [Graphify](https://github.com/Graphify-Labs/graphify)
-  - [React](https://github.com/vercel-labs/agent-skills)
-  - [Python](https://github.com/trailofbits/skills)
-  - [Java / Spring Boot](https://github.com/github/awesome-copilot)
-  - [Ponytail関連のSkills](https://github.com/DietrichGebert/ponytail)
 
 ## 1. テレメトリーを無効化する
 
-各ツールが利用状況を外部へ送信しないよう、最初にテレメトリー（利用状況の自動送信）無効化用の環境変数をユーザ環境変数に設定する。
-環境変数は、プログラムが起動時に読み込む設定値である。ユーザ環境変数に設定した値は、自分のユーザで起動するプログラムに適用される。
+各ツールが利用状況を外部へ送信（テレメトリー）しないよう、ユーザ環境変数を設定する。
 
 1. テレメトリー無効化用の環境変数を、ユーザ環境変数に設定する
 
@@ -213,7 +193,8 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
 
 ## 3. craneをインストールする
 
-- [crane](https://github.com/google/go-containerregistry/blob/main/cmd/crane/doc/crane.md)
+[crane](https://github.com/google/go-containerregistry/blob/main/cmd/crane/doc/crane.md)は、Dockerなしでコンテナイメージやレジストリを操作するコマンドである。
+イメージの取得・コピーやタグの一覧表示などに使う。
 
 1. craneをダウンロードして`$HOME\.local\bin`へ展開し、ユーザ環境変数PATHに追加する
 
@@ -227,8 +208,10 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
    ```
 
 2. **PowerShellを開き直す**
-   - 1.から3.で設定したユーザ環境変数（テレメトリー無効化、PATH）は、設定後に起動したPowerShellにだけ反映される
-   - 4.で`mise`を認識させるため、開き直してから次の手順へ進む
+
+   > [!IMPORTANT]
+   > ユーザ環境変数（テレメトリー無効化、PATH）は、設定後に起動したPowerShellにだけ反映される。
+
 3. 開き直したPowerShellで、2.と3.でインストールしたツールを確認する
 
    ```powershell
@@ -239,7 +222,9 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディング�
    ```
 
    `git version 2.x.x`、`2026.x.x ...`、`0.x.x`のようにバージョンが表示されれば完了。
-   「認識されません」と表示された場合は、次の手順へ進まない。
+
+   > [!WARNING]
+   > 「認識されません」と表示された場合は、次の手順へ進まない。
 
 ## 4. miseで、Python/Node.jsをインストールする
 
@@ -267,7 +252,10 @@ miseは、shims（`python`や`node`などのコマンドを、miseが管理す�
    node --version
    ```
 
-   `Python 3.14.x`、`v24.x.x`が表示されれば完了。エラーが表示された場合は、次の手順へ進まない。
+   `Python 3.14.x`、`v24.x.x`が表示されれば完了。
+
+   > [!WARNING]
+   > エラーが表示された場合は、次の手順へ進まない。
 
 ## 5. npmパッケージをインストール
 
@@ -276,20 +264,24 @@ npmは、Node.jsのパッケージ管理ツールである。`--global`を付け
 1. npmパッケージをまとめてインストールし、インストールしたコマンドをmiseのshimsに反映する
 
    ```powershell
-   # 1. npm パッケージをまとめてインストール
-   npm install --global @opencode/cli @openai/codex @anthropic-ai/claude-code @github/copilot @earendil-works/pi-coding-agent git-cz markdownlint-cli2 pnpm typescript tsx vite-plus
+   # 1. npm パッケージをまとめてインストール（OpenSpec はバージョンを固定）
+   npm install --global @opencode/cli @openai/codex @anthropic-ai/claude-code @github/copilot @earendil-works/pi-coding-agent git-cz markdownlint-cli2 pnpm typescript tsx vite-plus agent-browser @fission-ai/openspec@1.17.0
    # 2. インストールしたコマンドを mise の shims に反映
    mise reshim
+   # 3. agent-browser が使うブラウザを導入
+   agent-browser install
    ```
 
 2. インストールしたnpmパッケージを確認する
 
    ```powershell
-   # インストールした npm パッケージを確認
+   # 1. インストールした npm パッケージを確認
    npm ls --global --depth=0
+   # 2. OpenSpec のバージョンを確認
+   openspec --version
    ```
 
-   `npm error`が表示されず、一覧にインストールしたパッケージがすべて表示されれば完了。
+   `npm error`が表示されず、一覧にインストールしたパッケージがすべて表示され、`openspec --version`で`1.17.0`が表示されれば完了。
 
 ## 6. pipパッケージをインストール
 
@@ -311,7 +303,10 @@ pipは、Pythonのパッケージ管理ツールである。
    python -m pip show ruff pre-commit pytest codespell yamllint graphifyy
    ```
 
-   各パッケージの`Name:`と`Version:`が表示されれば完了。`WARNING: Package(s) not found`が表示された場合は、次の手順へ進まない。
+   各パッケージの`Name:`と`Version:`が表示されれば完了。
+
+   > [!WARNING]
+   > `WARNING: Package(s) not found`が表示された場合は、次の手順へ進まない。
 
 ## 7. VSCode 拡張機能をインストールする
 
@@ -358,14 +353,16 @@ pipは、Pythonのパッケージ管理ツールである。
 
 ## 8. VSCode の設定を追加する
 
-ユーザ設定（全プロジェクト共通の設定）の`settings.json`に、以下の設定を追加する。ワークスペース設定（`.vscode\settings.json`）ではない。
+全プロジェクト共通のユーザ設定（`settings.json`）に、以下の設定を追加する。
 
 1. VSCodeを起動する
 2. `Ctrl+Shift+P`を押し、`Preferences: Open User Settings (JSON)`を選ぶ
-3. 開いた`settings.json`に、下記の`{ }`の中身（設定の行）を追加する
-   - 既存の設定は消さない。ファイル全体を下記で置き換えるのではなく、既存の`{ }`の中に追記する
-   - 同じキーがすでにある場合は、既存の行の値を下記の値に書き換え、同じキーを2回書かない
-   - 各設定の行は`,`で区切る。既存の最後の行の末尾に`,`を付けてから追記する
+3. 開いた`settings.json`の`{ }`の中に、下記の設定の行を追記する
+
+   > [!WARNING]
+   > - 既存の設定は消さず、ファイル全体を置き換えない
+   > - 同じキーがすでにある場合は、その行の値を書き換える（同じキーを2回書かない）
+   > - 既存の最後の行の末尾に`,`を付けてから追記する
 
    ```json
    {
@@ -398,15 +395,19 @@ pipは、Pythonのパッケージ管理ツールである。
    }
    ```
 
-4. `Ctrl+S`で保存する。保存後、赤い波線が表示された場合は、`,`や`{ }`の過不足を確認する
+4. `Ctrl+S`で保存する
+
+   > [!TIP]
+   > 赤い波線が表示された場合は、`,`や`{ }`の過不足を確認する。
 
 ## 9. コーディングエージェントにローカルLLMを設定する
 
 OpenAI互換APIを提供するローカルLLMサーバ（vLLMなど）に接続する。
-以下の節のうち、利用するコーディングエージェントの節だけを実施すればよい。
+利用するコーディングエージェントの節だけを実施する。
+以下のプレースホルダーは、`< >`を含めて実際の値に置き換えてから実行する。
 
-以下のプレースホルダーは、`< >`を含めて実際の値に置き換えてから実行する。そのまま実行しない。
-APIキー、モデルID、URLは、LLMサーバの管理者または管理ドキュメントで確認する。
+> [!IMPORTANT]
+> APIキー、モデルID、URLは、LLMサーバの管理者に確認する。
 
 | プレースホルダー | 意味 | 置換例 |
 | --- | --- | --- |
@@ -536,22 +537,6 @@ Piは、OpenAI互換API（`/v1/chat/completions`）で接続する。
    ```
 
 5. Piの画面で`/model`を実行して`<model-id>`を選び、`Ctrl+S`で新しいセッションの既定のモデルとして保存する
-6. Pi Agent Companionを使う場合は、プロジェクトのルートでPiパッケージ`pi-vscode-sr`を導入する
-   - 7.でインストールしたVSCode拡張機能（`serhioromano.vscode-pi-sr`）とPiを連携させるためのパッケージである。プロジェクトごとに実施する
-   - Piの作業用ファイルは`.pi`ディレクトリに作成されるため、`.gitignore`に追記してGitの管理対象から外す
-
-   ```powershell
-   # 1. プロジェクトのルートへ移動
-   Set-Location -LiteralPath '<project-root>'
-   # 2. Pi Agent Companion のPiパッケージをプロジェクトへ導入
-   pi install npm:pi-vscode-sr -l
-   # 3. Piの作業用ファイルを .gitignore に追記
-   Add-Content -LiteralPath .gitignore -Value '.pi/review-requests/', '.pi/review-results/', '.pi/tmp/', '.pi/.vscode-ready'
-   # 4. プロジェクトに導入された Piパッケージを一覧表示
-   pi list
-   ```
-
-   一覧に`npm:pi-vscode-sr`が表示されれば完了。
 
 ### 🔌 OpenAI互換LLMサーバとの接続を確認する
 
@@ -627,6 +612,8 @@ Piは、OpenAI互換API（`/v1/chat/completions`）で接続する。
    tsc --version
    tsx --version
    vp --version
+   agent-browser --version
+   openspec --version
    npm ls --global --depth=0
    ruff --version
    pre-commit --version
@@ -639,114 +626,9 @@ Piは、OpenAI互換API（`/v1/chat/completions`）で接続する。
 
    すべてのコマンドでバージョンまたは一覧が表示され、「認識されません」やエラーが表示されなければ完了。
    `npm ls`と`code --list-extensions`の結果に、5.と7.でインストールしたパッケージと拡張機能がすべて含まれ、`pip show`でGraphify（`graphifyy`）の`Version:`が表示されることを確認する。
-   バージョンの表示はインストールの確認であり、9.のLLMとの接続などの機能の確認ではない。
 
-## 12. 有用なAgent Skillsをインストール
-
-12.と13.は、プロジェクトのファイルを追加・更新する。
-既存のプロジェクトで実行する場合は、事前に変更をコミットしておき、実行後に`git status`で変更内容を確認する。
-
-Agent Skillsは、コーディングエージェントに特定の作業手順や知識を与える指示ファイルの集まりである。
-skills CLIは、指定したSkillsを`.agents\skills`へ追加する。導入済みの他のSkillsは削除しないが、同じ名前のSkillは上書きする。
-`graphify agents install --project`は、プロジェクトにGraphify用の設定を追加する。
-
-1. プロジェクトのルートへ移動する。`<project-root>`は、対象プロジェクトのルートディレクトリ（`.git`があるディレクトリ）に置き換える
-
-   ```powershell
-   # プロジェクトのルートへ移動
-   Set-Location -LiteralPath '<project-root>'
-   ```
-
-2. 以下の各節のSkillsを導入し、[導入したSkillsを確認する](#-導入したskillsを確認する)で確認する
-
-### 🧠 Matt Pocock Skills
-
-1. Matt Pocock Skillsを導入する
-
-   ```powershell
-   # Matt Pocock Skills を導入
-   npx skills@latest add mattpocock/skills --agent universal --yes --skill ask-matt code-review codebase-design diagnosing-bugs domain-modeling grill-me grill-with-docs grilling handoff implement improve-codebase-architecture prototype research resolving-merge-conflicts setup-matt-pocock-skills tdd teach to-questionnaire to-spec to-tickets triage wait-what wayfinder wizard writing-great-skills
-   ```
-
-### 📊 Graphify
-
-1. 6.でインストールしたGraphifyをプロジェクトへ導入する
-
-   ```powershell
-   # 6.でインストールした Graphify をプロジェクトへ導入
-   graphify agents install --project
-   ```
-
-### 🌐 agent-browser
-
-1. agent-browserをインストールし、agent-browserが使うブラウザを導入する
-
-   ```powershell
-   # 1. agent-browser をインストール
-   npm install -g agent-browser
-   # 2. agent-browser を導入
-   npx agent-browser install
-   ```
-
-2. agent-browserのインストールを確認する
-
-   ```powershell
-   # agent-browser のインストールを確認
-   npm ls --global agent-browser
-   ```
-
-### 💻 プログラミング系スキル
-
-1. 言語やフレームワークごとのSkillsを導入する
-
-   ```powershell
-   # 1. React
-   npx skills@latest add vercel-labs/agent-skills --agent universal --yes --skill react-best-practices
-   # 2. Python
-   npx skills@latest add trailofbits/skills --agent universal --yes --skill modern-python codeql insecure-defaults
-   # 3. Java / Spring Boot
-   npx skills@latest add github/awesome-copilot --agent universal --yes --skill java-springboot spring-boot-testing
-   # 4. Ponytail; Tight coding
-   npx skills@latest add DietrichGebert/ponytail --agent universal --yes --skill ponytail ponytail-review ponytail-audit
-   ```
-
-### ✅ 導入したSkillsを確認する
-
-1. プロジェクトに導入されたSkillsを一覧表示する
-
-   ```powershell
-   # プロジェクトに導入された Skills を一覧表示
-   npx skills@latest list
-   ```
-
-   `--skill`に指定したSkill名がすべて一覧にあれば完了（導入済みのSkillsも一覧に表示される）。
-   skills CLIは、指定したSkill名の一部がリポジトリに存在しなくてもエラーにしないため、指定したSkill名がすべて一覧にあることを確認する。
-   不足している場合はSkill名の誤りやリポジトリ側の変更を、実行前になかった、指定していないSkillsが増えている場合は`--skill`の指定漏れを確認する。
-
-## 13. OpenSpecをプロジェクトに導入
-
-1. OpenSpec 1.17.0をインストールする
-
-   ```powershell
-   # OpenSpec 1.17.0 をインストール
-   npm install --global @fission-ai/openspec@1.17.0
-   mise reshim
-   openspec --version
-   ```
-
-   `openspec --version`で`1.17.0`が表示されれば完了。
-
-2. OpenSpecをプロジェクトへ導入する
-   - `openspec init`の`--force`は、旧形式のOpenSpec管理ファイルを確認なしで整理するオプションである。OpenSpecが生成したファイル以外は削除しないが、OpenSpecが生成したファイルは再生成される
-
-   ```powershell
-   # OpenSpecをプロジェクトへ導入
-   Set-Location -LiteralPath '<project-root>'
-   openspec init --tools agents --force --profile custom --no-animation
-   openspec config set telemetry.enabled false
-   ```
-
-   プロジェクトのルートに`openspec`ディレクトリが作成されていれば完了。
+   > [!NOTE]
+   > バージョンの表示はインストールの確認であり、9.のLLMとの接続の確認ではない。
 
 ## 🩺 トラブルシューティング
 
@@ -761,7 +643,6 @@ skills CLIは、指定したSkillsを`.agents\skills`へ追加する。導入済
 | VSCode拡張機能のインストールが失敗する | `code`が認識されていない、またはネットワークの問題 | `code --version`を確認し、7.を再実行する |
 | `settings.json`や`config.toml`、`models.json`で構文エラーになる | `,`や括弧、引用符の過不足、同じキーの重複 | VSCodeで開き、赤い波線の箇所を修正する |
 | LLMサーバに接続できない | URL、APIキー、モデルIDの誤り、またはサーバの停止 | [OpenAI互換LLMサーバとの接続を確認する](#-openai互換llmサーバとの接続を確認する)の表を参照する |
-| Skillsが想定より多くインストールされる | `--skill`を付けずに`--yes`で実行した | `--skill`を付けたコマンドで実行したか確認する。不要なSkillsは`npx skills@latest remove <Skill名>`で削除する |
 
 ## 🔖 参考文献
 
@@ -773,13 +654,14 @@ skills CLIは、指定したSkillsを`.agents\skills`へ追加する。導入済
 - [Pandoc - index](https://pandoc.org/)
 - [BurntSushi/ripgrep: ripgrep recursively searches directories for a regex pattern while respecting your gitignore](https://github.com/burntsushi/ripgrep)
 - [GitHub Copilot ドキュメント - GitHubドキュメント](https://docs.github.com/ja/copilot)
+- [GitHub Copilot CLI - GitHub Docs](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli)
+- [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser)
 - [Advanced configuration - Codex](https://developers.openai.com/codex/config-advanced)
 - [Connect Claude Code to an LLM gateway - Claude Code](https://code.claude.com/docs/en/llm-gateway-connect)
 - [Zoo Code Docs | Zoo Code Documentation](https://docs.zoocode.dev/)
 - [Pi](https://pi.dev/)
 - [Models - Pi](https://docs.pi.dev/latest/models)
 - [Fission-AI/OpenSpec: Spec-driven development (SDD) for AI coding assistants.](https://github.com/Fission-AI/OpenSpec)
-- [mattpocock/skills: Skills for Real Engineers. Straight from my .agents directory.](https://github.com/mattpocock/skills)
 - [Graphify-Labs/graphify: Turn any codebase, with its docs, SQL schemas, configs, and PDFs, into a queryable knowledge graph. A /graphify skill for Claude Code, Cursor, Codex, and Gemini CLI: local deterministic AST parsing, every edge explained, no vector store.](https://github.com/Graphify-Labs/graphify)
 - [vLLM](https://docs.vllm.ai/en/latest/)
 - [about_Telemetry - PowerShell | Microsoft Learn](https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.core/about/about_telemetry)

@@ -1,19 +1,19 @@
 <!-- markdownlint-disable MD013 MD033 -->
 
-# 🔒 Windows閉域環境セットアップ 2026年度版
+# 🔒 Windows閉域環境セットアップ Lite版 2026年度版
 
 ## 📝 概要
 
 インターネットに接続できない閉域環境において、
-Windows 11上に、PowerShell 7、VSCode、Python/Node.js、コーディングエージェント、OpenSpecなどの開発環境を構築する手順書である。
+Windows 11上に、PowerShell 7、VSCode、Python/Node.js、GitHub Copilot、OpenSpecなどの開発環境を構築する手順書である。
+コーディングエージェントは、GitHub Copilot（VSCodeのGitHub Copilot ChatとGitHub Copilot CLI）だけを使う。
 開域側のWindows PCで資材をダウンロードしてzipにまとめ、外部媒体などで閉域側のWindows PCへ搬入してからインストールする。
 
 | 手順 | 実施する場面 |
 | --- | --- |
 | 0. | 開域側PCで、資材を作成するたびに実施する |
 | 1.～8.、10.、11. | 閉域側PCごとに1回実施する（基本環境の構築） |
-| 9. | ローカルLLMを使う場合に、利用するコーディングエージェントの分だけ実施する |
-| 12.、13. | プロジェクトごとに、プロジェクトのルートで実施する |
+| 9. | GitHub CopilotでローカルLLMを使う場合に実施する |
 
 作業の流れは以下のとおりである。
 
@@ -25,7 +25,6 @@ flowchart TD
     B --> C["組織の規程に従って資材を搬入"]
     subgraph Offline["閉域側PC"]
         D["1.～10.<br/>開発環境の構築"] --> E["11.<br/>動作確認"]
-        E --> F["12.～13.<br/>プロジェクトへの導入"]
     end
     C --> D
 ```
@@ -38,7 +37,7 @@ offline-dist/
 ├─ npm/                    # npmキャッシュとnpmパッケージ一覧
 ├─ pip/                    # wheel（ビルド済みのPythonパッケージ）とpipパッケージ一覧
 ├─ vsix/                   # VSIX（VSCode拡張機能のパッケージ）とインストール順序
-└─ skills/                 # Agent Skillsのリポジトリと導入するSkill一覧
+└─ skills/                 # Agent Skillsのリポジトリと導入するSkill一覧（プロジェクトへの導入時に使う）
 ```
 
 ## 📑 目次
@@ -60,17 +59,17 @@ offline-dist/
 - [6. pipパッケージをインストール](#6-pipパッケージをインストール)
 - [7. VSCode 拡張機能をインストールする](#7-vscode-拡張機能をインストールする)
 - [8. VSCode の設定を追加する](#8-vscode-の設定を追加する)
-- [9. コーディングエージェントにローカルLLMを設定する](#9-コーディングエージェントにローカルllmを設定する)
+- [9. GitHub CopilotにローカルLLMを設定する](#9-github-copilotにローカルllmを設定する)
+  - [💙 GitHub Copilot Chatにモデルを追加する](#-github-copilot-chatにモデルを追加する)
+  - [🔌 LLMサーバとの接続を確認する](#-llmサーバとの接続を確認する)
 - [10. 重複したPATHを除去](#10-重複したpathを除去)
 - [11. 動作確認](#11-動作確認)
-- [12. 有用なAgent Skillsをインストール](#12-有用なagent-skillsをインストール)
-- [13. OpenSpecをプロジェクトに導入](#13-openspecをプロジェクトに導入)
 - [🩺 トラブルシューティング](#-トラブルシューティング)
 - [🔖 参考文献](#-参考文献)
 
 ## ✅ 前提条件
 
-- 開域側PC: インターネットに接続でき、[SETUP.md](SETUP.md)の環境が構築済みのWindows（x64）PCであること
+- 開域側PC: インターネットに接続でき、Node.js 24（`npm`）とPython 3.14（`python`）がインストールされたWindows（x64）PCであること
 - 閉域側PC: 開域側PCと同じアーキテクチャ（Windows x64）のPCであること
 - 両PCとも、一般ユーザ権限のPowerShellで実行できること（管理者権限は不要）
 - 両PCとも、`tar`コマンドが利用できること（Windows 10 1803以降は標準で利用できる）
@@ -81,7 +80,7 @@ offline-dist/
 
 ## 🧰 インストールするツール
 
-以下は閉域側PCにインストールするツールである。開域側PCは前提条件のとおり[SETUP.md](SETUP.md)でセットアップ済みとする。
+以下は閉域側PCにインストールするツールである。
 
 - **基本ツール（手順 3）**
   - [Git](https://gitforwindows.org/)：ソースコードのバージョン管理
@@ -94,13 +93,8 @@ offline-dist/
 - **実行環境（手順 4）**
   - [Python 3.14](https://www.python.org/downloads/)
   - [Node.js 24](https://nodejs.org/en/download)
-- **npmパッケージ（手順 5、13）**
-  - [OpenCode](https://opencode.ai/docs/)（`@opencode/cli`）
-  - [Codex](https://github.com/openai/codex)（`@openai/codex`）
-  - [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overview)（`@anthropic-ai/claude-code`）
+- **npmパッケージ（手順 5）**
   - [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli)（`@github/copilot`）
-  - [Pi](https://pi.dev/)（`@earendil-works/pi-coding-agent`）
-  - [Pi Agent Companion](https://pi.dev/packages/pi-vscode-sr)（`pi-vscode-sr`）：手順 9でPiパッケージとして導入
   - [`git-cz`](https://github.com/streamich/git-cz)
   - [`markdownlint-cli2`](https://github.com/DavidAnson/markdownlint-cli2)
   - [`pnpm`](https://pnpm.io/)
@@ -119,12 +113,6 @@ offline-dist/
 - **VSCode拡張機能（手順 7）**
   - [`GitHub.copilot`](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot)
   - [`GitHub.copilot-chat`](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat)
-  - [`ZooCodeOrganization.zoo-code`](https://marketplace.visualstudio.com/items?itemName=ZooCodeOrganization.zoo-code)
-  - [`anthropic.claude-code`](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code)
-  - [`openai.codex-audio`](https://marketplace.visualstudio.com/items?itemName=openai.codex-audio)
-  - [`openai.chatgpt`](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt)
-  - [`sst-dev.opencode-v2`](https://marketplace.visualstudio.com/items?itemName=sst-dev.opencode-v2)
-  - [`serhioromano.vscode-pi-sr`](https://marketplace.visualstudio.com/items?itemName=serhioromano.vscode-pi-sr)
   - [`ms-vscode-remote.remote-wsl`](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-wsl)
   - [`ms-vscode-remote.remote-containers`](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
   - [`ms-vscode-remote.remote-ssh`](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-ssh)
@@ -139,7 +127,7 @@ offline-dist/
   - [`bierner.markdown-mermaid`](https://marketplace.visualstudio.com/items?itemName=bierner.markdown-mermaid)
   - [`redhat.vscode-yaml`](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
   - [`tamasfe.even-better-toml`](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml)
-- **Agent Skills（手順 12）**
+- **資材にだけ含めるもの（プロジェクトへの導入時に使う）**
   - [Matt Pocock Skills](https://github.com/mattpocock/skills)
   - [Graphify](https://github.com/Graphify-Labs/graphify)
   - [React](https://github.com/vercel-labs/agent-skills)
@@ -149,22 +137,28 @@ offline-dist/
 
 ## 0. 開域側PCで資材をダウンロードする
 
-0-1から0-5までは、**同一のPowerShellセッション**（起動してから閉じるまでの、1つのPowerShellのウィンドウ）で順に実行する。
-0-1で定義した変数や関数を0-2以降で使うため、同じウィンドウで続けて実行する必要がある。
-途中でセッションを閉じた場合は、0-1から再実行する。
+0-1から0-5までは、各コードブロックの全体をコピーし、順に実行する。
+正常に終了すると、`Downloaded: ...`や`Verified: ...`が表示され、赤字のエラーなしでプロンプトに戻る。
 
-- 各コードブロックは、ブロック全体をコピーして実行する。内部の関数や変数を編集する必要はない
-- ダウンロードには数分から数十分かかる場合がある。プロンプト（`PS C:\...>`）が表示されるまで待つ
-- 正常に終了すると、`Downloaded: ...`や`Verified: ...`が表示され、赤字のエラーが表示されずにプロンプトに戻る
-- セッションを閉じずにエラーで止まった場合は、原因（通信エラーなど）を解消してから、止まったコードブロックを再実行する
+> [!IMPORTANT]
+> 0-1から0-5までは、**同じPowerShellのウィンドウ**で実行する。0-1で定義した変数や関数を0-2以降で使うためである。
+> 途中でウィンドウを閉じた場合は、0-1から再実行する。
+
+<!-- 2つのアラートを別のブロックとして表示するための区切り -->
+
+> [!NOTE]
+> ダウンロードには数分から数十分かかる場合がある。プロンプト（`PS C:\...>`）が表示されるまで待つ。
+> エラーで止まった場合は、原因を解消してから、止まったコードブロックを再実行する。
 
 ### 0-1 開発ツールをダウンロードする
 
-共通設定を行い、SETUP.mdの2.でwingetからインストールしているツール、Git、Python/Node.jsの配布物をダウンロードする。
-閉域側でユーザインストールするため、Pythonはpython.orgのインストーラを、Node.jsはnodejs.orgのzipをダウンロードする（Node.jsのMSIは管理者権限が必要なため）。
-Git、Pandoc、Pythonのインストーラは配布元がチェックサムファイルを公開していないため、HTTPSでのダウンロードのみとする。それ以外は配布元のチェックサムで検証する。
-チェックサムは、ファイルが破損・改ざんされていないかを確かめるための値であり、本書ではSHA256というハッシュ関数で計算した値を使う。
-0-2、0-3では、SETUP.mdで構築済みの`npm`と`python`を使う。
+共通設定を行い、閉域側PCの3.と4.でインストールする開発ツール（Git、PowerShell 7、VSCode、uv、jq、Pandoc、ripgrep）とPython/Node.jsの配布物をダウンロードする。
+資材は`$env:USERPROFILE\Downloads\offline-dist`に、作業用のファイルは`$env:USERPROFILE\Downloads\offline-dist-work`に作成し、0-5でzipにまとめた後に削除する。
+管理者権限なしでインストールするため、Node.jsはMSIではなくzipをダウンロードする。
+
+> [!NOTE]
+> Git、Pandoc、Pythonは配布元がチェックサムを公開していないため、HTTPSでのダウンロードのみとする。
+> それ以外は、配布元のチェックサム（SHA256）で破損や改ざんがないことを検証する。
 
 1. 共通設定を行い、開発ツールとPython/Node.jsの配布物をダウンロードして検証する
 
@@ -174,9 +168,9 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
    $ProgressPreference = "SilentlyContinue"
    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-   # 2. 資材の出力先と作業ディレクトリを設定
-   $Dist = Join-Path $env:TEMP "offline-dist"
-   $Work = Join-Path $env:TEMP "offline-dist-work"
+   # 2. 資材の出力先と作業ディレクトリを設定（権限の制約で $env:TEMP を使えない環境があるため、ダウンロードフォルダ配下を使う）
+   $Dist = Join-Path $env:USERPROFILE "Downloads\offline-dist"
+   $Work = Join-Path $env:USERPROFILE "Downloads\offline-dist-work"
    $ToolsDir = Join-Path $Dist "tools"
    $NpmDir = Join-Path $Dist "npm"
    $PipDir = Join-Path $Dist "pip"
@@ -344,16 +338,12 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
 依存パッケージを含めてnpmキャッシュへ保存し、閉域側で`npm install --offline`できるようにする。
 プラットフォーム別のバイナリを含むパッケージがあるため、閉域側と同じWindows x64のPCで実行する。
 
-1. npmパッケージを依存パッケージごとnpmキャッシュへ保存し、12.でskills CLIから導入するAgent Skillsのリポジトリもダウンロードする
+1. npmパッケージを依存パッケージごとnpmキャッシュへ保存し、プロジェクトへ導入するAgent Skillsのリポジトリもダウンロードする
 
    ```powershell
-   # 1. 閉域側の5.でまとめてインストールする npm パッケージを列挙（skills は12.で使う）
+   # 1. 閉域側の5.でまとめてインストールする npm パッケージを列挙
    $NpmPackages = @(
-       '@opencode/cli'
-       '@openai/codex'
-       '@anthropic-ai/claude-code'
        '@github/copilot'
-       '@earendil-works/pi-coding-agent'
        'git-cz'
        'markdownlint-cli2'
        'pnpm'
@@ -361,10 +351,11 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
        'tsx'
        'vite-plus'
        'skills'
+       '@fission-ai/openspec@1.17.0'
    )
 
-   # 2. 依存パッケージごとnpmキャッシュへ保存（OpenSpecは13.で使うため 1.17.0 に固定して保存。pi-vscode-sr は9.で使う）
-   npm install --global --prefix (Join-Path $Work "npm-prefix") --cache (Join-Path $NpmDir "npm-cache") @NpmPackages "@fission-ai/openspec@1.17.0" "pi-vscode-sr"
+   # 2. 依存パッケージごとnpmキャッシュへ保存（キャッシュへの保存が目的のため、インストール後のスクリプトは実行しない）
+   npm install --global --ignore-scripts --prefix (Join-Path $Work "npm-prefix") --cache (Join-Path $NpmDir "npm-cache") @NpmPackages
    if ($LASTEXITCODE -ne 0) {
        throw "Failed to download npm packages."
    }
@@ -372,7 +363,7 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
    # 3. パッケージ一覧を保存
    $NpmPackages | Set-Content -LiteralPath (Join-Path $NpmDir "npm-packages.txt") -Encoding UTF8
 
-   # 4. 導入するSkillのリポジトリとSkill名を列挙し、閉域側で使うため保存
+   # 4. プロジェクトへ導入するSkillのリポジトリとSkill名を列挙し、閉域側で使うため保存
    $SkillSources = @(
        @{ Repo = 'mattpocock/skills'; Skills = @('ask-matt', 'code-review', 'codebase-design', 'diagnosing-bugs', 'domain-modeling', 'grill-me', 'grill-with-docs', 'grilling', 'handoff', 'implement', 'improve-codebase-architecture', 'prototype', 'research', 'resolving-merge-conflicts', 'setup-matt-pocock-skills', 'tdd', 'teach', 'to-questionnaire', 'to-spec', 'to-tickets', 'triage', 'wait-what', 'wayfinder', 'wizard', 'writing-great-skills') }
        @{ Repo = 'vercel-labs/agent-skills'; Skills = @('react-best-practices') }
@@ -395,9 +386,10 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
 
 ### 0-3 pipパッケージをダウンロードする
 
-閉域側と同じPython 3.14・Windows x64向けに、依存パッケージを含めたwheelをダウンロードし、閉域側で`pip install --no-index`できるようにする。
-開域側のPythonのバージョンに関係なく閉域側向けのwheelを取得するよう、対象のプラットフォームとバージョンを指定する。
-閉域側でビルドが発生しないよう、`--only-binary=:all:`でwheelのみを対象とする（wheelが配布されていないパッケージはここでエラーになる）。
+閉域側（Python 3.14・Windows x64）向けに、依存パッケージを含めたwheelをダウンロードする。
+
+> [!NOTE]
+> 閉域側でビルドが発生しないよう、wheelのみを対象とする。wheelが配布されていないパッケージはエラーになる。
 
 1. pipパッケージを、依存パッケージを含めたwheelとしてダウンロードする
 
@@ -431,12 +423,6 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
    $ExtensionIds = @(
        'GitHub.copilot'
        'GitHub.copilot-chat'
-       'ZooCodeOrganization.zoo-code'
-       'anthropic.claude-code'
-       'openai.codex-audio'
-       'openai.chatgpt'
-       'sst-dev.opencode-v2'
-       'serhioromano.vscode-pi-sr'
        'ms-vscode-remote.remote-wsl'
        'ms-vscode-remote.remote-containers'
        'ms-vscode-remote.remote-ssh'
@@ -517,22 +503,21 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
 
 ## 1. テレメトリーを無効化する
 
-各ツールが利用状況を外部へ送信しないよう、最初にテレメトリー無効化用の環境変数をユーザ環境変数に設定する。
-ここからは閉域側PCで実行する。
+各ツールが利用状況を外部へ送信（テレメトリー）しないよう、ユーザ環境変数を設定する。
+
+> [!IMPORTANT]
+> ここからは閉域側PCで実行する。
 
 1. テレメトリー無効化用の環境変数を、ユーザ環境変数に設定する
 
    ```powershell
-   # 1. 共通の DO_NOT_TRACK 規約（OpenSpec、skills CLI、Claude Code など）
+   # 1. 共通の DO_NOT_TRACK 規約（OpenSpec、skills CLI など）
    [Environment]::SetEnvironmentVariable("DO_NOT_TRACK", "1", "User")
    # 2. OpenSpec
    [Environment]::SetEnvironmentVariable("OPENSPEC_TELEMETRY", "0", "User")
-   # 3. skills CLI / Claude Code
+   # 3. skills CLI
    [Environment]::SetEnvironmentVariable("DISABLE_TELEMETRY", "1", "User")
-   # 4. Claude Code（エラー報告と、自動更新などの必須でない通信を無効化）
-   [Environment]::SetEnvironmentVariable("DISABLE_ERROR_REPORTING", "1", "User")
-   [Environment]::SetEnvironmentVariable("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1", "User")
-   # 5. PowerShell 7（pwsh 起動前に設定されている必要がある）
+   # 4. PowerShell 7（pwsh 起動前に設定されている必要がある）
    [Environment]::SetEnvironmentVariable("POWERSHELL_TELEMETRY_OPTOUT", "1", "User")
    ```
 
@@ -559,8 +544,8 @@ Git、Pandoc、Pythonのインストーラは配布元がチェックサムフ�
 
 ## 3. 開発ツールをインストールする
 
-SETUP.mdの2.でwingetを使ってインストールしているツールのうち、miseを除くツールを配布物からインストールする。
-Python/Node.jsは4.でインストールするため、miseは使用しない。
+0-1でダウンロードした配布物から、Git、PowerShell 7、VSCode、uv、jq、Pandoc、ripgrepをユーザ権限でインストールする。
+Python/Node.jsは4.でインストールする。
 インストーラは、サイレントインストール（画面操作なしでのインストール）で実行する。
 
 1. 開発ツールをインストールし、ユーザ環境変数PATHに追加する
@@ -568,7 +553,7 @@ Python/Node.jsは4.でインストールするため、miseは使用しない。
    ```powershell
    # 1. 資材の場所と作業ディレクトリを設定し、インストール先ディレクトリを作成
    $Tools = "$HOME\offline-dist\tools"
-   $Work = Join-Path $env:TEMP "offline-setup"
+   $Work = Join-Path $env:USERPROFILE "Downloads\offline-setup"
    New-Item -ItemType Directory -Path "$HOME\.local\bin", "$HOME\.local\opt\pwsh", $Work -Force | Out-Null
 
    # 2. 単体の実行ファイルで動くツールを展開し、$HOME\.local\bin へ配置
@@ -601,7 +586,10 @@ Python/Node.jsは4.でインストールするため、miseは使用しない。
    pandoc --version
    ```
 
-   各ツールのバージョンが表示されれば完了。「認識されません」と表示された場合は、次の手順へ進まない。
+   各ツールのバージョンが表示されれば完了。
+
+   > [!WARNING]
+   > 「認識されません」と表示された場合は、次の手順へ進まない。
 
 ## 4. Python/Node.jsをインストールする
 
@@ -654,12 +642,16 @@ Python/Node.jsは4.でインストールするため、miseは使用しない。
    python -m pip show (Get-Content "$HOME\offline-dist\pip\pip-packages.txt")
    ```
 
-   各パッケージの`Name:`と`Version:`が表示されれば完了。`WARNING: Package(s) not found`が表示された場合は、次の手順へ進まない。
+   各パッケージの`Name:`と`Version:`が表示されれば完了。
+
+   > [!WARNING]
+   > `WARNING: Package(s) not found`が表示された場合は、次の手順へ進まない。
 
 ## 7. VSCode 拡張機能をインストールする
 
-Remote - SSH、WSL、Dev Containersは、接続先へVS Code Serverを配置する際にインターネットへ接続する。
-閉域環境で使う場合は、接続先へVS Code Serverを別途配置する。
+> [!NOTE]
+> Remote - SSH、WSL、Dev Containersは、接続先へVS Code Serverを配置する際にインターネットへ接続する。
+> 閉域環境で使う場合は、接続先へVS Code Serverを別途配置する。
 
 1. 0-4で保存した順序でVSIXをインストールし、インストール結果を確認する
 
@@ -674,13 +666,45 @@ Remote - SSH、WSL、Dev Containersは、接続先へVS Code Serverを配置す�
 
 ## 8. VSCode の設定を追加する
 
-1. [SETUP.mdの8. VSCode の設定を追加する](SETUP.md#8-vscode-の設定を追加する)の設定を追加する
-2. 閉域環境では、同じ`settings.json`に以下も追加する
-   - 開き方と追記方法は開域版と同じである
-   - 開域版の設定と同じ`{ }`の中に追記し、`{ }`を2つ並べて貼り付けない
+全プロジェクト共通のユーザ設定（`settings.json`）に、以下の設定を追加する。
+
+1. VSCodeを起動する
+2. `Ctrl+Shift+P`を押し、`Preferences: Open User Settings (JSON)`を選ぶ
+3. 開いた`settings.json`の`{ }`の中に、下記の設定の行を追記する
+
+   > [!WARNING]
+   > - 既存の設定は消さず、ファイル全体を置き換えない
+   > - 同じキーがすでにある場合は、その行の値を書き換える（同じキーを2回書かない）
+   > - 既存の最後の行の末尾に`,`を付けてから追記する
 
    ```json
    {
+       // Windows デフォルトのターミナルを PowerShell にする.
+       "terminal.integrated.defaultProfile.windows": "PowerShell",
+       // Workspace Trust は有効のままにする。
+       "security.workspace.trust.enabled": true,
+       "security.workspace.trust.untrustedFiles": "prompt",
+       // テレメトリーを無効化.
+       "telemetry.telemetryLevel": "off",
+       "telemetry.feedback.enabled": false,
+       "workbench.enableExperiments": false,
+       "docker-compose.enableTelemetry": false,
+       "ox-ide.enableTelemetry": false,
+       // 余計な UI を無効化.
+       "chat.titleBar.signIn.enabled": false,
+       "chat.titleBar.openInAgentsWindow.enabled": false,
+       "chat.commandCenter.enabled": false,
+       "workbench.settings.showAISearchToggle": false,
+       "chat.viewTitle.enabled": false,
+       // GitHub Copilot のローカル LLM を有効化.
+       "chat.agentHost.byokModels.enabled": true,
+       "chat.agentHost.allowSignedOutWhenUsable": true,
+       "chat.byokUtilityModelDefault": "mainAgent",
+       // ワークスペース外への書き込みには承認を要求。
+       "chat.tools.terminal.blockDetectedFileWrites": "outsideWorkspace",
+       // Agent のターミナルコマンドを勝手に承認しない.
+       "chat.tools.terminal.enableAutoApprove": true,
+       "chat.tools.global.autoApprove": false,
        // 閉域環境では更新確認が失敗するため、自動更新を無効化.
        "update.mode": "none",
        "extensions.autoUpdate": false,
@@ -688,32 +712,65 @@ Remote - SSH、WSL、Dev Containersは、接続先へVS Code Serverを配置す�
    }
    ```
 
-## 9. コーディングエージェントにローカルLLMを設定する
+4. `Ctrl+S`で保存する
 
-接続先は閉域内のLLMサーバだけとし、閉域外のサービスは設定しない。
+   > [!TIP]
+   > 赤い波線が表示された場合は、`,`や`{ }`の過不足を確認する。
 
-1. [SETUP.mdの9. コーディングエージェントにローカルLLMを設定する](SETUP.md#9-コーディングエージェントにローカルllmを設定する)と同じ手順で設定する
-   - `localhost`の代わりに閉域内のLLMサーバを使う場合は、URLのホスト名を置き換える
-2. 開域版の[OpenAI互換LLMサーバとの接続を確認する](SETUP.md#-openai互換llmサーバとの接続を確認する)と同じ方法で、接続を確認する
-3. Piで使う場合、Pi Agent Companionは、プロジェクトのルートでnpmキャッシュから導入する。プロジェクトごとに実施する
+## 9. GitHub CopilotにローカルLLMを設定する
+
+閉域内でOpenAI互換APIを提供するLLMサーバ（vLLMなど）を、VSCodeのGitHub Copilot Chatのモデルとして追加する。
+以下のプレースホルダーは、`< >`を含めて実際の値に置き換えてから入力する。
+
+> [!WARNING]
+> 接続先は閉域内のLLMサーバだけとし、閉域外のサービスは設定しない。
+
+<!-- 2つのアラートを別のブロックとして表示するための区切り -->
+
+> [!IMPORTANT]
+> APIキー、モデルID、URLは、LLMサーバの管理者に確認する。
+
+| プレースホルダー | 意味 | 置換例 |
+| --- | --- | --- |
+| `<api-key>` | LLMサーバから発行されたAPIキー | `sk-xxxxxxxx` |
+| `<model-id>` | LLMサーバで利用可能なモデルID | `Qwen/Qwen3-Coder-30B-A3B-Instruct` |
+| `localhost` | 自分のPCを指すホスト名。閉域内の別のサーバのLLMを使う場合は、そのホスト名に置き換える | `llm.example.local` |
+
+### 💙 GitHub Copilot Chatにモデルを追加する
+
+1. `Ctrl+Shift+P`から`Chat: Manage Language Models`を開く
+2. `Add Models`から`Custom Endpoint`を選ぶ
+3. API Typeに`Chat Completions`を選ぶ
+4. URLに`http://localhost:8000/v1/chat/completions`を設定する
+5. API Keyに`<api-key>`、Model IDに`<model-id>`を設定する
+6. Tool Calling対応モデルの場合は`toolCalling`を有効にする
+7. Model Pickerから追加したモデルを選ぶ
+
+### 🔌 LLMサーバとの接続を確認する
+
+1. LLMサーバに接続でき、モデルIDが正しいことを、モデルの一覧で確認する
 
    ```powershell
-   # 1. プロジェクトのルートへ移動
-   Set-Location -LiteralPath '<project-root>'
-   # 2. npmキャッシュから Pi Agent Companion のPiパッケージをプロジェクトへ導入
-   $env:npm_config_offline = 'true'
-   $env:npm_config_cache = "$HOME\offline-dist\npm\npm-cache"
-   pi install npm:pi-vscode-sr -l
-   Remove-Item Env:npm_config_offline, Env:npm_config_cache
-   # 3. Piの作業用ファイルを .gitignore に追記
-   Add-Content -LiteralPath .gitignore -Value '.pi/review-requests/', '.pi/review-results/', '.pi/tmp/', '.pi/.vscode-ready'
-   # 4. プロジェクトに導入された Piパッケージを一覧表示
-   pi list
+   # 1. APIキーを画面に表示せずに入力
+   $ApiKey = [Net.NetworkCredential]::new('', (Read-Host "API key" -AsSecureString)).Password
+   # 2. LLMサーバから利用可能なモデルIDの一覧を取得
+   (Invoke-RestMethod -Uri "http://localhost:8000/v1/models" -Headers @{ Authorization = "Bearer $ApiKey" }).data.id
+   # 3. 入力したAPIキーを消去
+   Remove-Variable ApiKey
    ```
 
-   一覧に`npm:pi-vscode-sr`が表示されれば完了。
+   一覧に`<model-id>`に設定した値が表示されれば、接続とモデルIDは正しい。
 
-4. [SETUP.mdの設定を反映する](SETUP.md#-設定を反映する)に従って、PowerShellやVSCodeを起動し直す
+2. GitHub Copilot Chatで追加したモデルを選び、「1+1の答えだけを返してください。ファイルの編集やコマンドの実行はしないでください。」のような簡単なプロンプトを送り、応答が返ることを確認する
+
+エラーになった場合は、以下で原因を確認する。
+
+| エラー | 主な原因 |
+| --- | --- |
+| `401 Unauthorized` | APIキーが誤っている |
+| `404 Not Found` | URLのパス（`/v1`の有無など）またはモデルIDが誤っている |
+| 接続が拒否された | LLMサーバが起動していない、またはホスト名・ポート番号が誤っている |
+| タイムアウトした | ネットワークやプロキシ、ファイアウォールで通信が遮断されている、またはLLMサーバの負荷が高い |
 
 ## 10. 重複したPATHを除去
 
@@ -744,16 +801,13 @@ Remote - SSH、WSL、Dev Containersは、接続先へVS Code Serverを配置す�
    jq --version
    pandoc --version
    rg --version
-   opencode --version
-   codex --version
-   claude --version
    copilot --version
-   pi --version
    git-cz --version
    pnpm --version
    tsc --version
    tsx --version
    vp --version
+   openspec --version
    npm ls --global --depth=0
    ruff --version
    pre-commit --version
@@ -766,61 +820,21 @@ Remote - SSH、WSL、Dev Containersは、接続先へVS Code Serverを配置す�
 
    すべてのコマンドでバージョンまたは一覧が表示され、「認識されません」やエラーが表示されなければ完了。
    `npm ls`と`code --list-extensions`の結果に、5.と7.でインストールしたパッケージと拡張機能がすべて含まれ、`pip show`でGraphify（`graphifyy`）の`Version:`が表示されることを確認する。
-   バージョンの表示はインストールの確認であり、9.のLLMとの接続などの機能の確認ではない。
 
-## 12. 有用なAgent Skillsをインストール
-
-12.と13.は、プロジェクトのファイルを追加・更新する。既存のプロジェクトへの影響と注意事項は、[SETUP.mdの12.](SETUP.md#12-有用なagent-skillsをインストール)と[13.](SETUP.md#13-openspecをプロジェクトに導入)を参照する。
-skills CLIは5.でインストール済みである。
-
-1. プロジェクトのルートで、資材のリポジトリからAgent SkillsとGraphifyを導入し、一覧で確認する
-
-   ```powershell
-   # 1. プロジェクトのルートへ移動し、作業ディレクトリを設定
-   Set-Location -LiteralPath '<project-root>'
-   $Work = Join-Path $env:TEMP "offline-setup\skills"
-
-   # 2. 各リポジトリを展開し、ローカルパスからSkillを導入
-   foreach ($Source in (Get-Content "$HOME\offline-dist\skills\skills.json" -Raw | ConvertFrom-Json)) {
-       $Dest = Join-Path $Work ($Source.Repo -replace '/', '__')
-       New-Item -ItemType Directory -Path $Dest -Force | Out-Null
-       tar -xf "$HOME\offline-dist\skills\$($Source.Repo -replace '/', '__').zip" -C $Dest --strip-components=1
-       skills add $Dest --agent universal --yes --skill @($Source.Skills)
-   }
-
-   # 3. 6.でインストールした Graphify をプロジェクトへ導入
-   graphify agents install --project
-
-   # 4. プロジェクトに導入された Skills を一覧表示
-   skills list
-   ```
-
-   `skills.json`に記載したSkill名がすべて一覧にあれば完了。確認方法と不一致の場合の対応は、[SETUP.mdの導入したSkillsを確認する](SETUP.md#-導入したskillsを確認する)を参照する。
-
-## 13. OpenSpecをプロジェクトに導入
-
-1. npmキャッシュからOpenSpec 1.17.0をインストールし、プロジェクトへ導入する
-
-   ```powershell
-   # 1. npmキャッシュから OpenSpec 1.17.0 をオフラインインストール
-   npm install --global --offline --cache "$HOME\offline-dist\npm\npm-cache" "@fission-ai/openspec@1.17.0"
-   openspec --version
-
-   # 2. OpenSpecをプロジェクトへ導入
-   Set-Location -LiteralPath '<project-root>'
-   openspec init --tools agents --force --profile custom --no-animation
-   openspec config set telemetry.enabled false
-   ```
-
-   `openspec --version`で`1.17.0`が表示され、プロジェクトのルートに`openspec`ディレクトリが作成されていれば完了。
+   > [!NOTE]
+   > バージョンの表示はインストールの確認であり、9.のLLMとの接続の確認ではない。
 
 ## 🩺 トラブルシューティング
 
-開域版と共通の問題は、[SETUP.mdのトラブルシューティング](SETUP.md#-トラブルシューティング)を参照する。閉域環境に固有の問題は以下のとおり。
-
 | 症状 | 主な原因 | 対処 |
 | --- | --- | --- |
-| 5.や13.で、npmキャッシュにパッケージがないというエラー（`ENOTCACHED`）になる | 0-2で取得していないパッケージやバージョンを指定している、または資材が古い | 開域側PCで0-1から資材を作り直して搬入する |
+| 「認識されません」と表示され、コマンドが実行できない | インストールに失敗している、またはPATHが反映されていない | インストール時のエラーを確認する。PATHの設定後は、PowerShellを開き直す |
+| PATHを変更したのに反映されない | 設定前に起動したPowerShellやVSCodeを使っている | PowerShellを開き直す。VSCodeの統合ターミナルの場合は、VSCodeを再起動する |
+| `npm`などで「スクリプトの実行が無効になっている」と表示される | PowerShellの実行ポリシーで`.ps1`の実行が制限されている | `npm.cmd`のように`.cmd`を付けて実行する。実行ポリシーを変える場合は、組織の規程を確認したうえで`Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process`（現在のPowerShellにだけ適用）を使う |
+| 0.で、作業ディレクトリの作成やファイルの書き込みが拒否される | ダウンロードフォルダへの書き込みが制限されている | `$Dist`と`$Work`を、書き込みできるディレクトリ（`$env:USERPROFILE\Desktop`配下など）に変更してから0-1を実行する |
+| `settings.json`で構文エラーになる | `,`や括弧、引用符の過不足、同じキーの重複 | VSCodeで開き、赤い波線の箇所を修正する |
+| LLMサーバに接続できない | URL、APIキー、モデルIDの誤り、またはサーバの停止 | [LLMサーバとの接続を確認する](#-llmサーバとの接続を確認する)の表を参照する |
+| 5.で、npmキャッシュにパッケージがないというエラー（`ENOTCACHED`）になる | 0-2で取得していないパッケージやバージョンを指定している、または資材が古い | 開域側PCで0-1から資材を作り直して搬入する |
 | 6.で、wheelが見つからない、または互換性がないというエラーになる | 0-3と閉域側でPythonのバージョンやアーキテクチャが異なる | 閉域側のPythonが3.14（x64）であることを確認する。異なる場合は資材を作り直す |
 | 7.で、VSIXの依存関係が不足しているというエラーになる | 依存先の拡張機能が資材にない、またはインストール順序が誤っている | `extensions.txt`の順序でインストールしたか確認する。依存先が資材にない場合は、0-4の一覧に追加して資材を作り直す |
 | 0-1で`SHA256 mismatch`と表示される | ダウンロードの途中でファイルが破損した、または配布元のファイルと一致しない | 検証を省略せず、0-1から再実行する。再実行しても一致しない場合は、その資材を使わない |
@@ -828,7 +842,6 @@ skills CLIは5.でインストール済みである。
 
 ## 🔖 参考文献
 
-- [SETUP.md](SETUP.md)
 - [Documentation for Visual Studio Code](https://code.visualstudio.com/docs)
 - [Install Visual Studio Code extensions - Install from a VSIX](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_install-from-a-vsix)
 - [Remote Development FAQ - Visual Studio Code](https://code.visualstudio.com/docs/remote/faq)
@@ -848,11 +861,7 @@ skills CLIは5.でインストール済みである。
 - [Pandoc - index](https://pandoc.org/)
 - [BurntSushi/ripgrep](https://github.com/burntsushi/ripgrep)
 - [Fission-AI/OpenSpec: Spec-driven development (SDD) for AI coding assistants.](https://github.com/Fission-AI/OpenSpec)
-- [Claude Code - Anthropic](https://docs.anthropic.com/en/docs/claude-code/overview)
-- [openai/codex](https://github.com/openai/codex)
 - [GitHub Copilot CLI - GitHub Docs](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli)
-- [opencode](https://opencode.ai/docs/)
-- [Pi](https://pi.dev/)
 - [git-cz](https://github.com/streamich/git-cz)
 - [Vite+](https://viteplus.dev/guide)
 - [pnpm](https://pnpm.io/)
@@ -861,4 +870,3 @@ skills CLIは5.でインストール済みである。
 - [vercel-labs/skills](https://github.com/vercel-labs/skills)
 - [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify)
 - [about_Telemetry - PowerShell | Microsoft Learn](https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.core/about/about_telemetry)
-- [Data usage - Claude Code](https://docs.claude.com/en/docs/claude-code/data-usage)
