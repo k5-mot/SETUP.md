@@ -1,8 +1,8 @@
 # このリポジトリ固有の7 SkillだけをGit管理する。
 *
 !.gitignore
-!bundle-markdown/
-!bundle-markdown/**
+!bundle-single-markdown/
+!bundle-single-markdown/**
 !docling2markdown/
 !docling2markdown/**
 !generate-prd/

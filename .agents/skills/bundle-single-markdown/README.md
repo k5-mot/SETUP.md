@@ -1,4 +1,4 @@
-# 📦 bundle-markdown
+# 📦 bundle-single-markdown
 
 指定した複数のディレクトリとファイルを、1つのMarkdownにまとめるツールである。
 コード一式をAIに文脈として渡す用途を想定している。
@@ -52,7 +52,7 @@ print("hello")
 
    ```powershell
    # ディレクトリとファイルを、指定した順に1つのMarkdownにまとめる
-   python .agents/skills/bundle-markdown/main.py `
+   python .agents/skills/bundle-single-markdown/main.py `
      '<ディレクトリ>' '<ファイル>' `
      --output '<出力先.md>' `
      --title '<題名>' `
@@ -83,7 +83,7 @@ print("hello")
 
 ```powershell
 # markdown2onenoteのSkillを、画像を除いて1つのMarkdownにまとめる
-python .agents/skills/bundle-markdown/main.py `
+python .agents/skills/bundle-single-markdown/main.py `
   .agents/skills/markdown2onenote `
   --output "$env:TEMP\markdown2onenote.md" `
   --title 'markdown2onenote' `

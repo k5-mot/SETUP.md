@@ -72,7 +72,7 @@ jobs:
         run: python tests/test_quality.py
 
       - name: Test Markdown bundling
-        run: python tests/test_bundle_markdown.py
+        run: python tests/test_bundle_single_markdown.py
 
       - name: Test docling-serve conversion
         run: python tests/test_docling2markdown.py
