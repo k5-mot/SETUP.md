@@ -80,5 +80,8 @@ jobs:
       - name: Test OneNote to Markdown conversion
         run: python tests/test_onenote2markdown.py
 
+      - name: Test PPTX conversion
+        run: python tests/test_markdown2pptx.py
+
       - name: Test DOCX conversion
         run: /usr/bin/python3 tests/test_markdown2docx.py
