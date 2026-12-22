@@ -19,7 +19,7 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、GitHub Copilot、Ope
 - [🧰 インストールするツール](#-インストールするツール)
 - [1. テレメトリーを無効化する](#1-テレメトリーを無効化する)
 - [2. wingetで開発ツールをインストールする](#2-wingetで開発ツールをインストールする)
-- [3. craneをインストールする](#3-craneをインストールする)
+- [3. craneとD2をインストールする](#3-craneとd2をインストールする)
 - [4. miseで、Python/Node.jsをインストールする](#4-miseでpythonnodejsをインストールする)
 - [5. npmパッケージをインストール](#5-npmパッケージをインストール)
 - [6. pipパッケージをインストール](#6-pipパッケージをインストール)
@@ -54,6 +54,7 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、GitHub Copilot、Ope
   - [Pandoc](https://pandoc.org/)：ドキュメント形式の変換
   - [ripgrep](https://github.com/BurntSushi/ripgrep)：ファイル内の高速検索
   - [crane](https://github.com/google/go-containerregistry/blob/main/cmd/crane/doc/crane.md)：コンテナイメージの操作
+  - [D2](https://d2lang.com/)：テキストからのダイアグラム（図）の生成
 - **実行環境（手順 4）**
   - [Python 3.14](https://www.python.org/downloads/)
   - [Node.js 24](https://nodejs.org/en/download)
@@ -87,6 +88,7 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、GitHub Copilot、Ope
   - [`charliermarsh.ruff`](https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff)
   - [`DavidAnson.vscode-markdownlint`](https://marketplace.visualstudio.com/items?itemName=DavidAnson.vscode-markdownlint)
   - [`bierner.markdown-mermaid`](https://marketplace.visualstudio.com/items?itemName=bierner.markdown-mermaid)
+  - [`terrastruct.d2`](https://marketplace.visualstudio.com/items?itemName=terrastruct.d2)
   - [`redhat.vscode-yaml`](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
   - [`tamasfe.even-better-toml`](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml)
 
@@ -175,19 +177,24 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、GitHub Copilot、Ope
 > [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$((Resolve-Path "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BurntSushi.ripgrep.MSVC_Microsoft.Winget.Source_8wekyb3d8bbwe\ripgrep-*-x86_64-pc-windows-msvc").Path)", "User")
 > ```
 
-## 3. craneをインストールする
+## 3. craneとD2をインストールする
 
 [crane](https://github.com/google/go-containerregistry/blob/main/cmd/crane/doc/crane.md)は、Dockerなしでコンテナイメージやレジストリを操作するコマンドである。
 イメージの取得・コピーやタグの一覧表示などに使う。
+[D2](https://d2lang.com/)は、テキストで記述した`.d2`ファイルからダイアグラム（図）を生成するコマンドである。
 
-1. craneをダウンロードして`$HOME\.local\bin`へ展開し、ユーザ環境変数PATHに追加する
+1. craneとD2をダウンロードして`$HOME\.local\bin`へ配置し、ユーザ環境変数PATHに追加する
 
    ```powershell
    # 1. インストール先ディレクトリを作成
    New-Item -ItemType Directory -Path "$HOME\.local\bin" -Force | Out-Null
    # 2. crane をダウンロードして展開
    curl.exe -fsSL -o "$env:TEMP\crane.tar.gz" https://github.com/google/go-containerregistry/releases/download/v0.22.1/go-containerregistry_Windows_x86_64.tar.gz; tar -xzf "$env:TEMP\crane.tar.gz" -C "$HOME\.local\bin" crane.exe
-   # 3. ユーザ環境変数 PATH に追加
+   # 3. D2 をダウンロードして作業用ディレクトリへ展開し、d2.exe を配置
+   New-Item -ItemType Directory -Path "$env:TEMP\d2" -Force | Out-Null
+   curl.exe -fsSL -o "$env:TEMP\d2.tar.gz" https://github.com/d2lang/d2/releases/download/v0.12.0/d2-v0.12.0-windows-amd64.tar.gz; tar -xzf "$env:TEMP\d2.tar.gz" -C "$env:TEMP\d2"
+   Get-ChildItem -LiteralPath "$env:TEMP\d2" -Recurse -Filter "d2.exe" | Copy-Item -Destination "$HOME\.local\bin" -Force
+   # 4. ユーザ環境変数 PATH に追加
    [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$HOME\.local\bin", "User")
    ```
 
@@ -203,9 +210,10 @@ Windows 11上に、PowerShell 7、VSCode、Python/Node.js、GitHub Copilot、Ope
    git --version
    mise --version
    crane version
+   d2 --version
    ```
 
-   `git version 2.x.x`、`2026.x.x ...`、`0.x.x`のようにバージョンが表示されれば完了。
+   `git version 2.x.x`、`2026.x.x ...`、`0.x.x`、`v0.x.x`のようにバージョンが表示されれば完了。
 
    > [!WARNING]
    > 「認識されません」と表示された場合は、次の手順へ進まない。
@@ -452,6 +460,7 @@ OpenAI互換APIを提供するローカルLLMサーバ（vLLMなど）を、VSCo
    # インストールしたコマンドのバージョンを確認する
    git --version
    crane version
+   d2 --version
    mise --version
    node --version
    npm --version
@@ -508,6 +517,8 @@ OpenAI互換APIを提供するローカルLLMサーバ（vLLMなど）を、VSCo
 - [uv](https://docs.astral.sh/uv/)
 - [jqlang/jq: Command-line JSON processor](https://github.com/jqlang/jq)
 - [Pandoc - index](https://pandoc.org/)
+- [D2 Documentation](https://d2lang.com/)
+- [d2lang/d2](https://github.com/d2lang/d2)
 - [BurntSushi/ripgrep: ripgrep recursively searches directories for a regex pattern while respecting your gitignore](https://github.com/burntsushi/ripgrep)
 - [GitHub Copilot ドキュメント - GitHubドキュメント](https://docs.github.com/ja/copilot)
 - [GitHub Copilot CLI - GitHub Docs](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli)
