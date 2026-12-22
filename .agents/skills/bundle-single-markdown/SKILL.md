@@ -1,5 +1,5 @@
 ---
-name: bundle-markdown
+name: bundle-single-markdown
 description: Use when combining several directories and files into one Markdown file, for example to give a codebase or part of it to an AI as context. Each file becomes a section with its path as the heading and its content in a code block. Do not use for merging Markdown documents into one readable document.
 ---
 
@@ -27,7 +27,7 @@ If a condition is not met, do not run the script. Report the missing condition.
 
 ```powershell
 # Bundle directories and files into one Markdown file in the given order
-python .agents/skills/bundle-markdown/main.py '<directory>' '<file>' --output '<output.md>' --title '<title>' --exclude '<glob>'
+python .agents/skills/bundle-single-markdown/main.py '<directory>' '<file>' --output '<output.md>' --title '<title>' --exclude '<glob>'
 ```
 
 <!-- markdownlint-enable MD013 -->

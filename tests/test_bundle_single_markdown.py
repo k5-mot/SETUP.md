@@ -10,11 +10,11 @@ import unittest
 from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = REPOSITORY_ROOT / ".agents" / "skills" / "bundle-markdown" / "main.py"
+SCRIPT = REPOSITORY_ROOT / ".agents" / "skills" / "bundle-single-markdown" / "main.py"
 
 
 def run(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    """bundle-markdownを実行し、結果を返す。"""
+    """bundle-single-markdownを実行し、結果を返す。"""
     return subprocess.run(
         [sys.executable, str(SCRIPT), *args],
         cwd=cwd,
@@ -26,7 +26,7 @@ def run(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 class BundleMarkdownTest(unittest.TestCase):
-    """bundle-markdownの出力を検証する。"""
+    """bundle-single-markdownの出力を検証する。"""
 
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
