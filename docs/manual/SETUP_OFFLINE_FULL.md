@@ -33,7 +33,7 @@ flowchart TD
 
 ```text
 offline-dist/
-├─ tools/                  # Git、PowerShell、VSCode、Python、Node.js、uv、jq、Pandoc、ripgrep
+├─ tools/                  # Git、PowerShell、VSCode、Python、Node.js、uv、jq、Pandoc、ripgrep、D2
 ├─ npm/                    # npmキャッシュとnpmパッケージ一覧
 ├─ pip/                    # wheel（ビルド済みのPythonパッケージ）とpipパッケージ一覧
 ├─ vsix/                   # VSIX（VSCode拡張機能のパッケージ）とインストール順序
@@ -95,6 +95,7 @@ offline-dist/
   - [jq](https://jqlang.org/)：JSONデータの処理
   - [Pandoc](https://pandoc.org/)：ドキュメント形式の変換
   - [ripgrep](https://github.com/BurntSushi/ripgrep)：ファイル内の高速検索
+  - [D2](https://d2lang.com/)：テキストからのダイアグラム（図）の生成
 - **実行環境（手順 4）**
   - [Python 3.14](https://www.python.org/downloads/)
   - [Node.js 24](https://nodejs.org/en/download)
@@ -140,6 +141,7 @@ offline-dist/
   - [`charliermarsh.ruff`](https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff)
   - [`DavidAnson.vscode-markdownlint`](https://marketplace.visualstudio.com/items?itemName=DavidAnson.vscode-markdownlint)
   - [`bierner.markdown-mermaid`](https://marketplace.visualstudio.com/items?itemName=bierner.markdown-mermaid)
+  - [`terrastruct.d2`](https://marketplace.visualstudio.com/items?itemName=terrastruct.d2)
   - [`redhat.vscode-yaml`](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
   - [`tamasfe.even-better-toml`](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml)
 - **資材にだけ含めるもの（プロジェクトへの導入時に使う）**
@@ -168,7 +170,7 @@ offline-dist/
 
 ### 0-1 開発ツールをダウンロードする
 
-共通設定を行い、閉域側PCの3.と4.でインストールする開発ツール（Git、PowerShell 7、VSCode、uv、jq、Pandoc、ripgrep）とPython/Node.jsの配布物をダウンロードする。
+共通設定を行い、閉域側PCの3.と4.でインストールする開発ツール（Git、PowerShell 7、VSCode、uv、jq、Pandoc、ripgrep、D2）とPython/Node.jsの配布物をダウンロードする。
 資材は`$env:USERPROFILE\Downloads\offline-dist`に、作業用のファイルは`$env:USERPROFILE\Downloads\offline-dist-work`に作成し、0-5でzipにまとめた後に削除する。
 管理者権限なしでインストールするため、Node.jsはMSIではなくzipをダウンロードする。
 
@@ -298,6 +300,11 @@ offline-dist/
            Repo     = 'BurntSushi/ripgrep'
            File     = { param($Tag) "ripgrep-$Tag-x86_64-pc-windows-msvc.zip" }
            Checksum = { param($Tag, $File) "$File.sha256" }
+       }
+       @{
+           Repo     = 'd2lang/d2'
+           File     = { param($Tag) "d2-$Tag-windows-amd64.tar.gz" }
+           Checksum = { param($Tag, $File) 'SHA256SUMS' }
        }
    )
 
@@ -462,6 +469,7 @@ offline-dist/
        'charliermarsh.ruff'
        'DavidAnson.vscode-markdownlint'
        'bierner.markdown-mermaid'
+       'terrastruct.d2'
        'redhat.vscode-yaml'
        'tamasfe.even-better-toml'
    )
@@ -574,7 +582,7 @@ offline-dist/
 
 ## 3. 開発ツールをインストールする
 
-0-1でダウンロードした配布物から、Git、PowerShell 7、VSCode、uv、jq、Pandoc、ripgrepをユーザ権限でインストールする。
+0-1でダウンロードした配布物から、Git、PowerShell 7、VSCode、uv、jq、Pandoc、ripgrep、D2をユーザ権限でインストールする。
 Python/Node.jsは4.でインストールする。
 インストーラは、サイレントインストール（画面操作なしでのインストール）で実行する。
 
@@ -587,10 +595,10 @@ Python/Node.jsは4.でインストールする。
    New-Item -ItemType Directory -Path "$HOME\.local\bin", "$HOME\.local\opt\pwsh", $Work -Force | Out-Null
 
    # 2. 単体の実行ファイルで動くツールを展開し、$HOME\.local\bin へ配置
-   foreach ($Filter in "uv-x86_64-pc-windows-msvc.zip", "ripgrep-*-x86_64-pc-windows-msvc.zip") {
+   foreach ($Filter in "uv-x86_64-pc-windows-msvc.zip", "ripgrep-*-x86_64-pc-windows-msvc.zip", "d2-*-windows-amd64.tar.gz") {
        tar -xf (Get-ChildItem -LiteralPath $Tools -Filter $Filter | Select-Object -First 1).FullName -C $Work
    }
-   Get-ChildItem -LiteralPath $Work -Recurse -Include "uv.exe", "uvx.exe", "uvw.exe", "rg.exe" |
+   Get-ChildItem -LiteralPath $Work -Recurse -Include "uv.exe", "uvx.exe", "uvw.exe", "rg.exe", "d2.exe" |
        Copy-Item -Destination "$HOME\.local\bin" -Force
    Copy-Item -LiteralPath "$Tools\jq-windows-amd64.exe" -Destination "$HOME\.local\bin\jq.exe" -Force
 
@@ -614,6 +622,7 @@ Python/Node.jsは4.でインストールする。
    git --version
    code --version
    pandoc --version
+   d2 --version
    ```
 
    各ツールのバージョンが表示されれば完了。
@@ -948,6 +957,7 @@ Piは、OpenAI互換API（`/v1/chat/completions`）で接続する。
    jq --version
    pandoc --version
    rg --version
+   d2 --version
    opencode --version
    codex --version
    claude --version
@@ -1010,6 +1020,8 @@ Piは、OpenAI互換API（`/v1/chat/completions`）で接続する。
 - [pip install - pip documentation](https://pip.pypa.io/en/stable/cli/pip_install/)
 - [jqlang/jq: Command-line JSON processor](https://github.com/jqlang/jq)
 - [Pandoc - index](https://pandoc.org/)
+- [D2 Documentation](https://d2lang.com/)
+- [d2lang/d2](https://github.com/d2lang/d2)
 - [BurntSushi/ripgrep](https://github.com/burntsushi/ripgrep)
 - [Fission-AI/OpenSpec: Spec-driven development (SDD) for AI coding assistants.](https://github.com/Fission-AI/OpenSpec)
 - [Claude Code - Anthropic](https://docs.anthropic.com/en/docs/claude-code/overview)
