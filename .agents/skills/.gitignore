@@ -1,4 +1,4 @@
-# このリポジトリ固有の8 SkillだけをGit管理する。
+# このリポジトリ固有の9 SkillだけをGit管理する。
 *
 !.gitignore
 !bundle-single-markdown/
@@ -17,6 +17,8 @@
 !markdown2pptx/**
 !onenote2markdown/
 !onenote2markdown/**
+!review-translation/
+!review-translation/**
 
 # Pythonの実行時に生成されるキャッシュはGit管理しない。
 __pycache__/
