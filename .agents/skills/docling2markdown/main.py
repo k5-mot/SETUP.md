@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""docling-serveでPDFなどの文書を変換し、MarkdownとJSONを書き出す。"""
+"""docling-serveまたはローカルのDoclingでPDFなどの文書を変換し、MarkdownとJSONを書き出す。"""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import base64
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -16,7 +17,15 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
 
-DEFAULT_URL = "http://localhost:5001"
+# サーバーを指定しない場合に使う、ローカル変換専用の仮想環境と導入するPackage。
+LOCAL_VENV = Path.home() / ".cache" / "docling2markdown" / "venv"
+# PyPIのLinux向けtorchはCUDA版になるため、CPU版の索引から先に導入してからDoclingを入れる。
+TORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
+TORCH_PACKAGES = ["torch==2.16.0", "torchvision==0.29.2"]
+DOCLING_PACKAGES = ["docling==2.159.1", "docling-jobkit==3.11.0", "easyocr==1.7.2"]
+INSTALLED_MARKER = "docling2markdown-packages.txt"
+# Tesseractは別途インストールが必要なため、ローカル変換の既定ではtorchで動くEasyOCRを使う。
+LOCAL_OCR = {"ocr_preset": "easyocr", "ocr_lang": ["ja", "en"]}
 DEFAULT_OPTIONS = Path(__file__).with_name("options.json")
 PLACEHOLDER = re.compile(r"\$\{(\w+)\}")
 EXTENSION = re.compile(r"\.[A-Za-z]\w*$")
@@ -128,6 +137,101 @@ class Client:
         return self.call(f"/v1/result/{task_id}")
 
 
+def venv_python(venv: Path) -> Path:
+    """仮想環境のPythonのパスを返す。"""
+    if os.name == "nt":
+        return venv / "Scripts" / "python.exe"
+    return venv / "bin" / "python"
+
+
+def ensure_local_env(venv: Path = LOCAL_VENV) -> Path:
+    """ローカル変換用の仮想環境を用意し、そのPythonのパスを返す。"""
+    python = venv_python(venv)
+    marker = venv / INSTALLED_MARKER
+    packages = "\n".join([*TORCH_PACKAGES, *DOCLING_PACKAGES]) + "\n"
+    if python.exists() and marker.exists() and marker.read_text("utf-8") == packages:
+        return python
+    print(f"installing docling into {venv}", file=sys.stderr)
+    subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
+    pip = [str(python), "-m", "pip", "install", "--disable-pip-version-check"]
+    subprocess.run([*pip, *TORCH_PACKAGES, "--index-url", TORCH_CPU_INDEX], check=True)
+    subprocess.run([*pip, *DOCLING_PACKAGES], check=True)
+    # 導入が途中で失敗した環境を完了済みと誤認しないよう、最後に記録する。
+    marker.write_text(packages, encoding="utf-8")
+    return python
+
+
+def in_local_env() -> bool:
+    """ローカル変換用の仮想環境で実行しているかを返す。"""
+    return Path(sys.prefix).resolve() == LOCAL_VENV.resolve()
+
+
+class LocalConverter:
+    """docling-serveと同じオプションで、Doclingをこのプロセス内で実行する。"""
+
+    def __init__(self, options: dict[str, Any]) -> None:
+        # GPUがあってもCPUで推論する。Doclingは起動時にDOCLING_DEVICEを読む。
+        os.environ["DOCLING_DEVICE"] = "cpu"
+        from docling.datamodel.service.options import (
+            ConvertDocumentsOptions,
+        )
+        from docling_core.types.doc import ImageRefMode
+        from docling_jobkit.convert.manager import (
+            DoclingConverterManager,
+            DoclingConverterManagerConfig,
+        )
+
+        # docling-serveのオプションからPipelineの設定を作る処理は、docling-serveと同じjobkitに任せる。
+        self.request = ConvertDocumentsOptions.model_validate(options)
+        manager = DoclingConverterManager(
+            DoclingConverterManagerConfig(
+                enable_remote_services=True,
+                allow_custom_picture_description_config=True,
+            )
+        )
+        self.converter = manager.get_converter(
+            manager.get_converter_options(self.request)
+        )
+        self.image_mode = ImageRefMode(self.request.image_export_mode.value)
+        self.formats = {fmt.value for fmt in self.request.to_formats}
+
+    def convert(self, source: str) -> dict[str, Any]:
+        """1つの文書を変換し、docling-serveの結果と同じ形の辞書を返す。"""
+        # Doclingは文書の不備を様々な例外で通知するため、1文書の失敗として扱い残りの変換を続ける。
+        try:
+            result = self.converter.convert(source, raises_on_error=False)
+        except Exception as error:
+            raise ConversionError(str(error)) from error
+        document = result.document
+        exports = {
+            "md": (
+                "md_content",
+                lambda: document.export_to_markdown(
+                    image_mode=self.image_mode,
+                    page_break_placeholder=self.request.md_page_break_placeholder
+                    or None,
+                ),
+            ),
+            "json": ("json_content", document.export_to_dict),
+            "html": (
+                "html_content",
+                lambda: document.export_to_html(image_mode=self.image_mode),
+            ),
+            "text": ("text_content", document.export_to_text),
+            "doctags": ("doctags_content", document.export_to_doctags),
+        }
+        content = {
+            field: export()
+            for name, (field, export) in exports.items()
+            if name in self.formats
+        }
+        return {
+            "status": result.status.value,
+            "document": content,
+            "errors": [error.error_message for error in result.errors],
+        }
+
+
 def write_outputs(result: dict[str, Any], output_dir: Path, name: str) -> list[Path]:
     """結果の各形式をファイルに書き出し、書き出したパスを返す。"""
     if result.get("status") not in {"success", "partial_success"}:
@@ -159,14 +263,13 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--url",
-        default=os.environ.get("DOCLING_SERVER_URL", DEFAULT_URL),
-        help=f"docling-serveのURL（既定: $DOCLING_SERVER_URL または {DEFAULT_URL}）",
+        default=os.environ.get("DOCLING_SERVER_URL"),
+        help="docling-serveのURL（既定: $DOCLING_SERVER_URL）。ない場合はローカルで変換する",
     )
     parser.add_argument(
         "--options",
         type=Path,
-        default=DEFAULT_OPTIONS,
-        help="変換オプションのJSON。${NAME}は環境変数で置き換える",
+        help="変換オプションのJSON。${NAME}は環境変数で置き換える（既定: options.json）",
     )
     parser.add_argument(
         "--timeout",
@@ -185,21 +288,39 @@ def parse_args() -> argparse.Namespace:
     duplicates = sorted({name for name in names if names.count(name) > 1})
     if duplicates:
         parser.error(f"inputs share an output name: {', '.join(duplicates)}")
+    options_path = args.options or DEFAULT_OPTIONS
     try:
-        args.options_data = expand(json.loads(args.options.read_text("utf-8")))
+        args.options_data = expand(json.loads(options_path.read_text("utf-8")))
     except (OSError, json.JSONDecodeError, KeyError) as error:
-        parser.error(f"cannot load options {args.options}: {error}")
+        parser.error(f"cannot load options {options_path}: {error}")
+    if not args.url and args.options is None:
+        args.options_data.update(LOCAL_OCR)
     return args
 
 
 def main() -> int:
     """各入力を順に変換し、1件でも失敗したら1を返す。"""
     args = parse_args()
+    if not args.url and not in_local_env():
+        # CPU版のtorchとDoclingを利用者の環境へ混ぜないよう、専用の仮想環境で実行し直す。
+        python = ensure_local_env()
+        return subprocess.run(
+            [str(python), __file__, *sys.argv[1:]], check=False
+        ).returncode
     options = args.options_data
     timeout = args.timeout or options.get("document_timeout", 3600) + (
         TIMEOUT_MARGIN_SECONDS
     )
-    client = Client(args.url, os.environ.get("DOCLING_API_KEY"))
+    if args.url:
+        client = Client(args.url, os.environ.get("DOCLING_API_KEY"))
+
+        def convert(source: str) -> dict[str, Any]:
+            return client.convert(
+                request_body(source, options), timeout, args.poll_interval
+            )
+
+    else:
+        convert = LocalConverter(options).convert
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
     failures = 0
@@ -207,9 +328,7 @@ def main() -> int:
     for source in args.sources:
         started = time.perf_counter()
         try:
-            result = client.convert(
-                request_body(source, options), timeout, args.poll_interval
-            )
+            result = convert(source)
             written = write_outputs(result, args.output_dir, stem(source))
         except ConversionError as error:
             failures += 1

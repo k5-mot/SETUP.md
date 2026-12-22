@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import base64
+import importlib.util
 import json
 import os
 import subprocess
@@ -14,9 +15,20 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, ClassVar
+from unittest import mock
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = REPOSITORY_ROOT / ".agents" / "skills" / "docling2markdown" / "main.py"
+
+
+def load_module() -> Any:
+    """main.pyをModuleとして読み込む。"""
+    spec = importlib.util.spec_from_file_location("docling2markdown", SCRIPT)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class FakeDoclingServe(BaseHTTPRequestHandler):
@@ -217,6 +229,85 @@ class Docling2MarkdownTest(unittest.TestCase):
         self.assertEqual(duplicate.returncode, 2)
         self.assertIn("share an output name: sample", duplicate.stderr)
         self.assertEqual(FakeDoclingServe.requests, [])
+
+
+class LocalEnvironmentTest(unittest.TestCase):
+    """サーバー未指定時のローカル変換の準備を検証する。"""
+
+    def setUp(self) -> None:
+        self.module = load_module()
+        self.temporary = tempfile.TemporaryDirectory()
+        self.venv = Path(self.temporary.name) / "venv"
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def fake_run(self, command: list[str], **_: object) -> None:
+        # venvの作成時に、仮想環境のPythonがある状態を再現する。
+        if command[1:3] == ["-m", "venv"]:
+            python = self.module.venv_python(self.venv)
+            python.parent.mkdir(parents=True)
+            python.write_text("", encoding="utf-8")
+
+    def test_cpu_torch_is_installed_before_docling_and_only_once(self) -> None:
+        with mock.patch.object(
+            self.module.subprocess, "run", side_effect=self.fake_run
+        ) as run:
+            python = self.module.ensure_local_env(self.venv)
+            self.module.ensure_local_env(self.venv)
+
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertEqual(len(commands), 3)
+        self.assertEqual(commands[0][1:], ["-m", "venv", str(self.venv)])
+        torch, docling = commands[1], commands[2]
+        self.assertEqual(torch[0], str(python))
+        self.assertIn("torch==2.16.0", torch)
+        self.assertEqual(
+            torch[torch.index("--index-url") + 1],
+            "https://download.pytorch.org/whl/cpu",
+        )
+        self.assertIn("docling==2.159.1", docling)
+        self.assertIn("docling-jobkit==3.11.0", docling)
+        self.assertNotIn("--index-url", docling)
+
+    def test_changed_packages_are_installed_again(self) -> None:
+        with mock.patch.object(
+            self.module.subprocess, "run", side_effect=self.fake_run
+        ):
+            self.module.ensure_local_env(self.venv)
+        (self.venv / self.module.INSTALLED_MARKER).write_text("old", encoding="utf-8")
+        with mock.patch.object(self.module.subprocess, "run") as run:
+            self.module.ensure_local_env(self.venv)
+
+        self.assertEqual(run.call_count, 3)
+
+    def parse(self, *args: str) -> Any:
+        env = {
+            "OPENAI_BASE_URL": "http://llm",
+            "OPENAI_API_KEY": "key",
+            "OPENAI_MODEL": "model",
+        }
+        with (
+            mock.patch.dict(os.environ, env),
+            mock.patch.object(
+                sys, "argv", ["main.py", str(SCRIPT), "-o", "out", *args]
+            ),
+        ):
+            os.environ.pop("DOCLING_SERVER_URL", None)
+            return self.module.parse_args()
+
+    def test_local_conversion_uses_easyocr_by_default(self) -> None:
+        args = self.parse()
+
+        self.assertIsNone(args.url)
+        self.assertEqual(args.options_data["ocr_preset"], "easyocr")
+        self.assertEqual(args.options_data["ocr_lang"], ["ja", "en"])
+
+    def test_server_conversion_keeps_options_file(self) -> None:
+        args = self.parse("--url", "http://docling")
+
+        self.assertEqual(args.options_data["ocr_preset"], "tesseract")
+        self.assertEqual(args.options_data["ocr_lang"], ["jpn", "jpn_vert", "eng"])
 
 
 if __name__ == "__main__":
