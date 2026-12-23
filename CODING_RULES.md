@@ -59,6 +59,11 @@ Java固有の規則を定める。
 - MUST; `time.perf_counter()`で各Taskの経過時間を計測可能にすること
 - SHOULD; Path操作には`pathlib`、Process実行には`subprocess.run()`を使用すること
 - MUST; RuffのLintとFormat検査を通すこと
+- MUST; シバンを持つPythonファイルを新規追加・変更する場合は
+  `git update-index --chmod=+x <file>` を実行し、
+  `git ls-files -s <file>` が100755であることを確認すること。
+  Windows環境ではファイルシステム上の実行権限が見えないため、
+  git indexのモードで確認する。
 - MUST; 型検査が構成されているProjectでは`ty check`を通すこと
 - MUST; TestがあるProjectでは`pytest`を通すこと
 
